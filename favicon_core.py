@@ -250,6 +250,14 @@ def _svg_with_raster(master: Image.Image, side: int) -> bytes:
     ).encode()
 
 
+def keeps_original_svg(img: Image.Image, fit: FitMode, style: IconStyle) -> bool:
+    """Ob das Original-SVG dem gewünschten Icon entspricht: keine Gestaltung und kein Zuschnitt.
+
+    Sonst würde favicon.svg anders aussehen als die Rasterdateien (Browser bevorzugen das SVG).
+    """
+    return style == IconStyle() and (fit is FitMode.PAD or img.width == img.height)
+
+
 def build_icons(
     img: Image.Image,
     sizes: tuple[int, ...],
@@ -262,14 +270,14 @@ def build_icons(
 
     ICO enthält alle Größen in einer Datei. PNG/WebP/GIF/BMP liefern bei einer Größe die Datei
     direkt, bei mehreren ein ZIP mit favicon-<n>x<n>.<ext> je Größe. SVG ist skalierbar und
-    immer eine Datei: das geprüfte Original-SVG, wenn eines vorliegt und keine Gestaltung
-    gewählt ist, sonst ein SVG mit eingebettetem PNG.
+    immer eine Datei: das geprüfte Original-SVG, wenn eines vorliegt und weder Gestaltung noch
+    Zuschnitt es verändern (keeps_original_svg), sonst ein SVG mit eingebettetem PNG.
     """
     style = style or IconStyle()
     if fmt is OutputFormat.ICO:
         return build_ico(img, sizes, fit, style), "image/x-icon", "favicon.ico"
     if fmt is OutputFormat.SVG:
-        if svg_source is not None and style == IconStyle():
+        if svg_source is not None and keeps_original_svg(img, fit, style):
             return svg_source.encode("utf-8"), "image/svg+xml", "favicon.svg"
         side = max(max(sizes), SVG_RASTER_MIN)
         master = apply_style(make_square(img, fit, side), style)
@@ -443,7 +451,10 @@ def build_package(
         "favicon-snippet.html": build_snippet(theme_color, svg=svg is not None).encode("utf-8"),
     }
     if svg is not None:
-        files["favicon.svg"] = svg.encode("utf-8")
+        # Mit Gestaltung oder Zuschnitt: Bild einbetten, damit favicon.svg wie die übrigen Icons aussieht
+        files["favicon.svg"] = (
+            svg.encode("utf-8") if keeps_original_svg(img, fit, style) else _svg_with_raster(master, 512)
+        )
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for name, content in files.items():

@@ -20,7 +20,7 @@
   async function loadSnippet(): Promise<void> {
     const current = ++request
     const params = new URLSearchParams({ lang: String(locale.value) })
-    if (store.hasSvg) params.set('svg', 'true')
+    if (store.snippetSvg) params.set('svg', 'true')
     if (store.themeEnabled) params.set('theme_color', store.themeColor)
     try {
       const res = await fetchWithTimeout('snippet?' + params.toString(), {}, SNIPPET_TIMEOUT_MS)
@@ -60,7 +60,7 @@
   }
 
   watch(
-    () => [store.hasSvg, store.themeEnabled, store.themeColor] as const,
+    () => [store.snippetSvg, store.themeEnabled, store.themeColor] as const,
     () => void loadSnippet(),
     { immediate: true }
   )

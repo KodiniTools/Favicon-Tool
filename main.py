@@ -69,23 +69,23 @@ SEO = {
             "komplettes Paket mit Apple-Touch-Icon, Android-Icons und Webmanifest."
         ),
         "og_locale": "de_DE",
-        "image_alt": "Screenshot des Favicon Konverters von KodiniTools",
+        "image_alt": "Screenshot des Favicon-Generators von KodiniTools",
         # Serverseitiger Inhalt in #app (für Crawler ohne JavaScript), Texte wie in src/locales/de.ts
-        "h1": "Favicon Konverter",
+        "h1": "Favicon-Generator",
         "intro": (
-            "Lade ein Bild hoch (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) oder gib Text/Emoji ein. Du erhältst "
-            "ein Favicon als ICO, PNG, WebP, GIF, BMP oder SVG oder ein komplettes Favicon-Paket."
+            "Laden Sie ein Bild hoch (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) oder geben Sie Text/Emoji ein. "
+            "Sie erhalten ein Favicon als ICO, PNG, WebP, GIF, BMP oder SVG oder ein komplettes Favicon-Paket."
         ),
         "features_heading": "Funktionen",
         "features": [
-            "favicon.ico mit mehreren Größen (16 bis 256 px) aus einem Bild oder aus Text/Emoji",
+            "favicon.ico mit 16, 32, 48 und 64 px aus einem Bild oder aus Text/Emoji",
             "Einzelne Datei als ICO, PNG, WebP, GIF, BMP oder SVG",
             "Komplettes Favicon-Paket: favicon.ico, Apple-Touch-Icon, Android-Icons (auch maskable), "
             "site.webmanifest und HTML-Code",
             "Gestaltung mit Hintergrundfarbe, Innenabstand und Eckenradius, Vorschau im Browser-Tab und auf dem "
             "Homescreen",
         ],
-        "noscript": "Bitte JavaScript aktivieren, um den Favicon Konverter zu nutzen.",
+        "noscript": "Bitte JavaScript aktivieren, um den Favicon-Generator zu nutzen.",
     },
     Lang.EN: {
         "title": "Favicon Generator – favicon.ico & Favicon Package | KodiniTools",
@@ -94,23 +94,23 @@ SEO = {
             "package with Apple touch icon, Android icons and web manifest."
         ),
         "og_locale": "en_US",
-        "image_alt": "Screenshot of the KodiniTools favicon converter",
+        "image_alt": "Screenshot of the KodiniTools Favicon Generator",
         # Texte wie in src/locales/en.ts
-        "h1": "Favicon Converter",
+        "h1": "Favicon Generator",
         "intro": (
             "Upload an image (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) or enter text/emoji. You get a favicon as "
             "ICO, PNG, WebP, GIF, BMP or SVG, or a complete favicon package."
         ),
         "features_heading": "Features",
         "features": [
-            "favicon.ico with multiple sizes (16 to 256 px) from an image or from text/emoji",
+            "favicon.ico with 16, 32, 48 and 64 px from an image or from text/emoji",
             "Single file as ICO, PNG, WebP, GIF, BMP or SVG",
             "Complete favicon package: favicon.ico, Apple touch icon, Android icons (including maskable), "
             "site.webmanifest and HTML code",
             "Styling with background colour, padding and corner radius, preview in a browser tab and on the "
             "home screen",
         ],
-        "noscript": "Please enable JavaScript to use the favicon converter.",
+        "noscript": "Please enable JavaScript to use the Favicon Generator.",
     },
 }
 
@@ -320,6 +320,23 @@ async def convert(
     )
 
 
+# Hinweis an das Frontend: Paket wurde erstellt, aber ohne favicon.svg
+NOTICE_HEADER = "X-Favicon-Notice"
+NOTICE_SVG_SKIPPED = "svg-skipped"
+
+
+def optional_svg(raw: str | None) -> tuple[str | None, bool]:
+    """SVG für favicon.svg im Paket: (geprüftes SVG oder None, übersprungen?).
+
+    Ein SVG, das die Prüfung nicht besteht (DOCTYPE, eingebettete Bilder, externe Verweise, zu groß),
+    lässt das Paket nicht scheitern: Es entsteht aus dem hochgeladenen PNG, nur ohne favicon.svg.
+    """
+    try:
+        return validate_svg(raw), False
+    except ImageValidationError:
+        return None, True
+
+
 @app.post("/package")
 async def package(
     file: UploadFile = File(...),
@@ -337,17 +354,16 @@ async def package(
         name = normalize_app_name(app_name)
         style = parse_style(background, padding, radius)
         theme = parse_color(theme_color, "Theme-Farbe", "Theme color")
-        svg_source = validate_svg(svg)
+        svg_source, svg_skipped = optional_svg(svg)
         img = await run_in_threadpool(load_image, data)
         archive = await run_in_threadpool(build_package, img, fit, name, style, theme, svg_source)
     except ImageValidationError as e:
         raise to_http_error(e, lang) from None
 
-    return Response(
-        content=archive,
-        media_type="application/zip",
-        headers={"Content-Disposition": "attachment; filename=favicon-package.zip"},
-    )
+    headers = {"Content-Disposition": "attachment; filename=favicon-package.zip"}
+    if svg_skipped:
+        headers[NOTICE_HEADER] = NOTICE_SVG_SKIPPED
+    return Response(content=archive, media_type="application/zip", headers=headers)
 
 
 @app.get("/snippet", response_class=PlainTextResponse)

@@ -16,7 +16,7 @@ COPY = {
         "intro": "Erstellen Sie Ihr Favicon aus einem Bild, kurzem Text oder einem Emoji. Laden Sie eine einzelne "
         "Datei oder ein vollständiges Paket für Ihre Website herunter.",
         "cta": "Favicon erstellen",
-        "alt": "Browser-Fenster mit Favicon im Tab und türkisfarbenem Stern-Icon in vier Grössen "
+        "alt": "Browser-Fenster mit Favicon im Tab und türkisfarbenem Stern-Icon in vier Größen "
         "auf goldgerahmten Kacheln",
         "steps": "Ihr Favicon in drei Schritten",
         "cards": (
