@@ -1,7 +1,11 @@
 # Direkte Abhängigkeiten, exakt gepinnt (getestet mit Python 3.10–3.13).
 # Updates bewusst per PR (Dependabot), damit CI vor dem Deploy prüft.
-fastapi==0.162.0
-python-multipart==0.0.34
+# fastapi >= 0.162.6 und python-multipart >= 0.0.33 setzen Python >= 3.11 voraus;
+# ältere Server (3.10) erhalten die letzte kompatible Version
+fastapi==0.165.0; python_version >= "3.11"
+fastapi==0.162.5; python_version < "3.11"
+python-multipart==0.0.34; python_version >= "3.11"
+python-multipart==0.0.32; python_version < "3.11"
 # Pillow 13 setzt Python >= 3.11 voraus; ältere Server (3.10) erhalten 12.3.0
 pillow==13.0.0; python_version >= "3.11"
 pillow==12.3.0; python_version < "3.11"
