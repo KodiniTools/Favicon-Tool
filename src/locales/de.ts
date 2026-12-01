@@ -40,7 +40,6 @@ export default {
   bgLabel: 'Hintergrundfarbe',
   paddingLabel: 'Innenabstand',
   radiusLabel: 'Eckenradius',
-  reset: 'Zurücksetzen',
   resetLabel: '{name} zurücksetzen',
   packageLegend: 'Paket-Optionen',
   singleHeading: 'Einzelne Datei',
