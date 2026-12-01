@@ -88,7 +88,6 @@
         @click="reset(s.key)"
       >
         <span aria-hidden="true">↺</span>
-        <span class="reset-text">{{ t('reset') }}</span>
       </button>
     </div>
   </fieldset>
@@ -114,24 +113,15 @@
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
-  /* Kompakter Knopf statt der grossen App-Buttons (Farbe bleibt Dunkelgold) */
+  /* Kleines Symbol statt beschriftetem Knopf; Name bleibt über aria-label und title erhalten */
   .reset {
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ds-space-1);
+    display: inline-grid;
+    place-items: center;
+    width: var(--ds-control-md);
     min-height: var(--ds-control-md);
-    padding: var(--ds-space-1) var(--ds-space-3);
-    font-size: var(--ds-text-sm);
-    white-space: nowrap;
-  }
-  /* Schmal nur das Symbol; Name bleibt über aria-label und title erhalten */
-  @media (max-width: 600px) {
-    .reset {
-      padding-inline: var(--ds-space-2);
-    }
-    .reset-text {
-      display: none;
-    }
+    padding: 0;
+    font-size: var(--ds-text-md);
+    line-height: 1;
   }
 </style>
