@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_BYTES } from '@/lib/constants'
-import { isSvgFile, useFaviconStore } from '@/stores/favicon'
+import { isSupportedFile, isSvgFile, useFaviconStore } from '@/stores/favicon'
 
 function pngFile(name = 'logo.png', size = 100): File {
   return new File([new Uint8Array(size)], name, { type: 'image/png' })
@@ -252,5 +252,85 @@ describe('Feste Größen', () => {
     store.format = 'png'
     expect(store.fixedSizes).toBeNull()
     expect(store.sizes).toEqual([])
+  })
+})
+
+describe('Quellformat prüfen', () => {
+  it('nimmt PNG, JPG, WebP, GIF, BMP und SVG an, auch ohne MIME-Typ über die Endung', () => {
+    for (const type of ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'])
+      expect(isSupportedFile(new File(['x'], 'a', { type }))).toBe(true)
+    expect(isSupportedFile(new File(['x'], 'logo.SVG'))).toBe(true)
+    expect(isSupportedFile(new File(['x'], 'foto.JPEG'))).toBe(true)
+  })
+
+  it('lehnt HEIC, TIFF, AVIF, ICO und Unbekanntes ab', () => {
+    expect(isSupportedFile(new File(['x'], 'a.heic', { type: 'image/heic' }))).toBe(false)
+    expect(isSupportedFile(new File(['x'], 'a.tiff', { type: 'image/tiff' }))).toBe(false)
+    expect(isSupportedFile(new File(['x'], 'a.avif', { type: 'image/avif' }))).toBe(false)
+    expect(isSupportedFile(new File(['x'], 'favicon.ico', { type: 'image/x-icon' }))).toBe(false)
+    expect(isSupportedFile(new File(['x'], 'a.heic'))).toBe(false)
+    // MIME-Typ entscheidet, nicht die Endung
+    expect(isSupportedFile(new File(['x'], 'a.png', { type: 'image/heic' }))).toBe(false)
+  })
+
+  it('meldet ein nicht unterstütztes Format sofort und lädt nichts hoch', async () => {
+    const fetchMock = vi.fn(async () => new Response('x'))
+    vi.stubGlobal('fetch', fetchMock)
+    const store = useFaviconStore()
+    await store.selectFile(new File(['x'], 'foto.heic', { type: 'image/heic' }))
+    expect(store.status).toMatchObject({ key: 'unsupported', tone: 'danger' })
+    expect(store.previewImage).toBeNull()
+    await store.generateIcons('de')
+    await store.generatePackage('de')
+    expect(store.status).toMatchObject({ key: 'unsupported', tone: 'danger' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('Paket ohne favicon.svg (Hinweis des Servers)', () => {
+  function svgStore() {
+    const store = useFaviconStore()
+    store.file = new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' })
+    store.svgText = '<svg/>'
+    // jsdom rastert nicht: Upload-Blob direkt liefern
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(new Blob(['p'])))
+    store.previewImage = new Image()
+    return store
+  }
+
+  it('zeigt den Hinweis und nimmt favicon.svg aus dem HTML-Code', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('zip', { headers: { 'X-Favicon-Notice': 'svg-skipped' } }))
+    )
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const store = svgStore()
+    expect(store.snippetSvg).toBe(true)
+    await store.generatePackage('de')
+    expect(store.status).toMatchObject({ key: 'doneSvgSkipped', tone: 'warning' })
+    expect(store.hasSvg).toBe(true)
+    expect(store.snippetSvg).toBe(false)
+  })
+
+  it('ohne Hinweis bleibt alles wie bisher; neue Datei setzt den Hinweis zurück', async () => {
+    const fetchMock = vi.fn(async () => new Response('zip'))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const store = svgStore()
+    await store.generatePackage('de')
+    expect(store.status).toMatchObject({ key: 'done', tone: 'success' })
+    expect(store.snippetSvg).toBe(true)
+
+    fetchMock.mockImplementationOnce(
+      async () => new Response('zip', { headers: { 'X-Favicon-Notice': 'svg-skipped' } })
+    )
+    await store.generatePackage('de')
+    expect(store.snippetSvg).toBe(false)
+    await store.selectFile(null)
+    store.svgText = '<svg/>'
+    expect(store.snippetSvg).toBe(true)
   })
 })

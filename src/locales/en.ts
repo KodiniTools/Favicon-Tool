@@ -3,7 +3,7 @@ import type de from './de'
 // Texte der Seite (Englisch); gleiche Schlüssel wie de.ts (vom Typ erzwungen)
 const en: Record<keyof typeof de, string> = {
   pageTitle: "Favicon Generator – favicon.ico & Favicon Package {'|'} KodiniTools",
-  title: 'Favicon Converter',
+  title: 'Favicon Generator',
   intro:
     'Upload an image (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) or enter text/emoji. You get a favicon as ICO, PNG, WebP, GIF, BMP or SVG, or a complete favicon package.',
   modeLabel: 'Source',
@@ -35,7 +35,7 @@ const en: Record<keyof typeof de, string> = {
   formatHintBmp:
     'BMP has no transparency: transparent areas are filled white or with the background color. Several sizes come as a ZIP.',
   formatHintSvg:
-    'SVG is scalable and always a single file. An uploaded SVG stays a vector graphic without styling; otherwise the image is embedded.',
+    'SVG is scalable and always a single file. An uploaded SVG stays a vector graphic without styling and cropping; otherwise the image is embedded.',
   sizesLegend: 'Sizes (px)',
   styleLegend: 'Appearance',
   bgLabel: 'Background color',
@@ -61,9 +61,12 @@ const en: Record<keyof typeof de, string> = {
   btnPackage: 'Download package (ZIP)',
   previewFailed: 'Preview not available – the file may not be a valid image.',
   tooLarge: 'File too large (max. 10 MB).',
+  unsupported: 'Unsupported format – please use PNG, JPG, WebP, GIF, BMP or SVG.',
   noFile: 'Please choose a file first.',
   processing: 'Processing...',
   done: 'Done! Download started.',
+  doneSvgSkipped:
+    'Done! Download started. Note: the package contains no favicon.svg because the SVG file contains a DOCTYPE declaration, embedded images, external references or scripts, or is larger than 512 KB.',
   timeout: 'Request timed out – please try again.',
   noSize: 'Select at least one size.',
   httpError: 'Conversion failed (HTTP {status})',

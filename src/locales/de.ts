@@ -2,9 +2,9 @@
 // Sonderzeichen von vue-i18n (| @ { }) als Literal schreiben, z. B. {'|'}.
 export default {
   pageTitle: "Favicon erstellen – favicon.ico & Favicon-Paket {'|'} KodiniTools",
-  title: 'Favicon Konverter',
+  title: 'Favicon-Generator',
   intro:
-    'Lade ein Bild hoch (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) oder gib Text/Emoji ein. Du erhältst ein Favicon als ICO, PNG, WebP, GIF, BMP oder SVG oder ein komplettes Favicon-Paket.',
+    'Laden Sie ein Bild hoch (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) oder geben Sie Text/Emoji ein. Sie erhalten ein Favicon als ICO, PNG, WebP, GIF, BMP oder SVG oder ein komplettes Favicon-Paket.',
   modeLabel: 'Quelle',
   modeImage: 'Bild',
   modeText: 'Text / Emoji',
@@ -16,7 +16,7 @@ export default {
   fontLoadFailed: 'Schrift konnte nicht geladen werden – Systemschrift wird verwendet.',
   noText: 'Bitte Text oder Emoji eingeben.',
   previewHeading: 'Live-Vorschau',
-  previewSizes: 'Originalgrössen',
+  previewSizes: 'Originalgrößen',
   previewTabs: 'Browser-Tabs',
   previewHome: 'Startbildschirm',
   mockTabLight: 'Browser-Tab hell',
@@ -34,7 +34,7 @@ export default {
   formatHintBmp:
     'BMP hat keine Transparenz: Transparente Flächen werden weiß bzw. in der Hintergrundfarbe gefüllt. Mehrere Größen kommen als ZIP.',
   formatHintSvg:
-    'SVG ist skalierbar und immer eine Datei. Ein hochgeladenes SVG bleibt ohne Gestaltung als Vektorgrafik erhalten; sonst wird das Bild eingebettet.',
+    'SVG ist skalierbar und immer eine Datei. Ein hochgeladenes SVG bleibt ohne Gestaltung und ohne Zuschnitt als Vektorgrafik erhalten; sonst wird das Bild eingebettet.',
   sizesLegend: 'Größen (px)',
   styleLegend: 'Gestaltung',
   bgLabel: 'Hintergrundfarbe',
@@ -60,9 +60,12 @@ export default {
   btnPackage: 'Paket herunterladen (ZIP)',
   previewFailed: 'Vorschau nicht möglich – Datei ist evtl. kein gültiges Bild.',
   tooLarge: 'Datei zu groß (max. 10 MB).',
+  unsupported: 'Format nicht unterstützt – bitte PNG, JPG, WebP, GIF, BMP oder SVG verwenden.',
   noFile: 'Bitte zuerst eine Datei auswählen.',
   processing: 'Wird verarbeitet...',
   done: 'Fertig! Download gestartet.',
+  doneSvgSkipped:
+    'Fertig! Download gestartet. Hinweis: Das Paket enthält kein favicon.svg, weil die SVG-Datei eine DOCTYPE-Angabe, eingebettete Bilder, externe Verweise oder Skripte enthält oder größer als 512 KB ist.',
   timeout: 'Zeitüberschreitung – bitte erneut versuchen.',
   noSize: 'Mindestens eine Größe auswählen.',
   httpError: 'Konvertierung fehlgeschlagen (HTTP {status})',

@@ -8,7 +8,16 @@ import {
   fetchWithTimeout,
   isAbortError,
 } from '@/lib/api'
-import { DEFAULT_SIZES, MAX_BYTES, RASTER_SIZE, REQUEST_TIMEOUT_MS } from '@/lib/constants'
+import {
+  DEFAULT_SIZES,
+  MAX_BYTES,
+  NOTICE_HEADER,
+  NOTICE_SVG_SKIPPED,
+  RASTER_SIZE,
+  REQUEST_TIMEOUT_MS,
+  SOURCE_EXTENSIONS,
+  SOURCE_MIME_TYPES,
+} from '@/lib/constants'
 import { canvasToPng, rasterize, renderTextCanvas } from '@/lib/draw'
 import { createFontLoader, isFontEntry } from '@/lib/fonts'
 import type { FontEntry, Fit, IconStyle, Mode, OutputFormat, Source, StatusTone } from '@/lib/types'
@@ -21,11 +30,17 @@ export interface Status {
   text?: string
 }
 
-type UploadError = 'noText' | 'noFile' | 'tooLarge' | 'previewFailed'
+type UploadError = 'noText' | 'noFile' | 'tooLarge' | 'unsupported' | 'previewFailed'
 type Upload = { blob: Blob; name: string } | { error: UploadError }
 
 export function isSvgFile(file: File): boolean {
   return file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)
+}
+
+/** Quellformat annehmbar? Maßgeblich ist der MIME-Typ; fehlt er, entscheidet die Dateiendung. */
+export function isSupportedFile(file: File): boolean {
+  if (isSvgFile(file)) return true
+  return file.type ? SOURCE_MIME_TYPES.includes(file.type) : SOURCE_EXTENSIONS.test(file.name)
 }
 
 function loadImage(file: File): Promise<HTMLImageElement> {
@@ -50,6 +65,8 @@ export const useFaviconStore = defineStore('favicon', () => {
   const file = shallowRef<File | null>(null)
   /** SVG-Quelltext der aktuellen Datei (für favicon.svg im Paket), sonst null */
   const svgText = ref<string | null>(null)
+  /** Der Server hat das SVG der aktuellen Datei nicht ins Paket übernommen (kein favicon.svg) */
+  const svgSkipped = ref(false)
   const previewImage = shallowRef<HTMLImageElement | null>(null)
   const iconText = ref('K')
   const textColor = ref('#1f2937')
@@ -90,6 +107,8 @@ export const useFaviconStore = defineStore('favicon', () => {
     return null
   })
   const hasSvg = computed(() => mode.value === 'image' && svgText.value !== null)
+  /** HTML-Code mit favicon.svg: nur solange der Server das SVG nicht abgelehnt hat */
+  const snippetSvg = computed(() => hasSvg.value && !svgSkipped.value)
   const fontFamily = computed(() => loadedFonts.value[fontValue.value] ?? null)
 
   function setStatus(next: Status | null): void {
@@ -129,9 +148,15 @@ export const useFaviconStore = defineStore('favicon', () => {
     file.value = next
     previewImage.value = null
     svgText.value = null
+    svgSkipped.value = false
     if (!next) return
     if (next.size > MAX_BYTES) {
       setStatusKey('tooLarge', 'danger')
+      return
+    }
+    // Vor dem Laden prüfen: Safari zeigt z. B. HEIC/TIFF in der Vorschau, der Server lehnt sie ab
+    if (!isSupportedFile(next)) {
+      setStatusKey('unsupported', 'danger')
       return
     }
     if (isSvgFile(next)) {
@@ -161,6 +186,7 @@ export const useFaviconStore = defineStore('favicon', () => {
     const current = file.value
     if (!current) return { error: 'noFile' }
     if (current.size > MAX_BYTES) return { error: 'tooLarge' }
+    if (!isSupportedFile(current)) return { error: 'unsupported' }
     if (svgText.value === null) return { blob: current, name: current.name }
     const src = source()
     const canvas = src && rasterize(src, RASTER_SIZE)
@@ -212,7 +238,13 @@ export const useFaviconStore = defineStore('favicon', () => {
       }
       // Dateiname vom Server (PNG/WebP: eine Datei oder ZIP je nach Anzahl der Größen)
       downloadBlob(await res.blob(), dispositionFilename(res, filename))
-      setStatusKey('done', 'success')
+      if (res.headers.get(NOTICE_HEADER) === NOTICE_SVG_SKIPPED) {
+        svgSkipped.value = true
+        setStatusKey('doneSvgSkipped', 'warning')
+      } else {
+        if (endpoint === 'package') svgSkipped.value = false
+        setStatusKey('done', 'success')
+      }
     } catch (err) {
       if (isAbortError(err)) setStatusKey('timeout', 'danger')
       else setStatus({ text: err instanceof Error ? err.message : String(err), tone: 'danger' })
@@ -316,6 +348,7 @@ export const useFaviconStore = defineStore('favicon', () => {
     busy,
     style,
     hasSvg,
+    snippetSvg,
     fontFamily,
     setStatus,
     setStatusKey,

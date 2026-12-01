@@ -297,7 +297,7 @@ def test_index_has_i18n_like_collage_maker():
     assert "localStorage.getItem('locale')" in html
     js = index_asset("js")
     assert "locale-changed" in js and ".global-nav-lang-btn" in js
-    assert "Favicon Converter" in js and "Choose a file or drag it here" in js
+    assert "Favicon Generator" in js and "Choose a file or drag it here" in js
 
 
 # --- /package ------------------------------------------------------------------
@@ -474,9 +474,9 @@ def test_index_server_rendered_content_per_language():
     assert "<!--CONTENT-->" not in de and "<!--CONTENT-->" not in en
     body_de = de[de.index('<main id="app">') : de.index("</main>")]
     body_en = en[en.index('<main id="app">') : en.index("</main>")]
-    assert "<h1>Favicon Konverter</h1>" in body_de and "<h2>Funktionen</h2>" in body_de
-    assert "<h1>Favicon Converter</h1>" in body_en and "<h2>Features</h2>" in body_en
-    assert "Lade ein Bild hoch" not in body_en
+    assert "<h1>Favicon-Generator</h1>" in body_de and "<h2>Funktionen</h2>" in body_de
+    assert "<h1>Favicon Generator</h1>" in body_en and "<h2>Features</h2>" in body_en
+    assert "Laden Sie ein Bild hoch" in body_de and "Laden Sie ein Bild hoch" not in body_en
     assert body_en.count("<li>") == 4
 
 
@@ -705,11 +705,78 @@ def test_package_without_svg_unchanged():
     assert zf.read("favicon-snippet.html").decode() == favicon_core.SNIPPET_HTML
 
 
-def test_package_rejects_unsafe_svg_localized():
+def test_package_skips_unusable_svg_instead_of_failing():
+    """Ein SVG, das die Prüfung nicht besteht, lässt das Paket nicht scheitern: ZIP ohne favicon.svg + Hinweis."""
+    doctype = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'
+    )
+    for bad in (doctype, '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"/>', "<svg"):
+        res = post("/package", image_bytes(), svg=bad, lang="en")
+        assert res.status_code == 200
+        assert res.headers["x-favicon-notice"] == "svg-skipped"
+        zf = zipfile.ZipFile(io.BytesIO(res.content))
+        assert "favicon.svg" not in zf.namelist()
+        assert "favicon.svg" not in zf.read("favicon-snippet.html").decode()
+        assert 'sizes="any"' in zf.read("favicon-snippet.html").decode()
+
+
+def test_package_skips_oversized_svg(monkeypatch):
+    monkeypatch.setattr(favicon_core, "SVG_MAX_BYTES", 10)
+    res = post("/package", image_bytes(), svg=SVG_OK)
+    assert res.status_code == 200 and res.headers["x-favicon-notice"] == "svg-skipped"
+
+
+def test_package_with_valid_svg_has_no_notice():
+    assert "x-favicon-notice" not in post("/package", image_bytes(), svg=SVG_OK).headers
+    assert "x-favicon-notice" not in post("/package", image_bytes(), svg="").headers
+
+
+def test_convert_svg_still_rejects_unsafe_svg_localized():
+    """Die Einzeldatei „SVG“ meldet ein unbrauchbares SVG weiterhin als Fehler."""
     bad = '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"/>'
-    res = post("/package", image_bytes(), svg=bad, lang="en")
+    res = post("/convert", image_bytes(), format="svg", svg=bad, lang="en")
     assert res.status_code == 400
     assert res.json()["detail"].startswith("Error: SVG contains disallowed content")
+
+
+def _embedded_png(svg_bytes: bytes) -> Image.Image:
+    root = ET.fromstring(svg_bytes)
+    href = root.find("{http://www.w3.org/2000/svg}image").get("href")
+    return Image.open(io.BytesIO(base64.b64decode(href.split(",", 1)[1]))).convert("RGBA")
+
+
+def test_package_svg_follows_style():
+    """Mit Gestaltung sieht favicon.svg wie die übrigen Icons aus (eingebettetes Bild statt Original)."""
+    res = post("/package", image_bytes((64, 64)), svg=SVG_OK, radius="50", padding="20", background="#112233")
+    zf = zipfile.ZipFile(io.BytesIO(res.content))
+    img = _embedded_png(zf.read("favicon.svg"))
+    assert img.size == (512, 512)
+    assert img.getpixel((0, 0))[3] == 0  # runde Ecke transparent
+    assert img.getpixel((256, 30))[:3] == (0x11, 0x22, 0x33)  # Hintergrund im Innenabstand
+    assert "favicon.svg" in zf.read("favicon-snippet.html").decode()
+
+
+def test_svg_follows_crop_for_non_square_images():
+    """„Mittig zuschneiden“ gilt auch für favicon.svg; quadratische Bilder behalten das Original."""
+    wide = image_bytes((64, 32))
+    zf = zipfile.ZipFile(io.BytesIO(post("/package", wide, svg=SVG_OK, fit="crop").content))
+    assert _embedded_png(zf.read("favicon.svg")).size == (512, 512)
+    single = post("/convert", wide, format="svg", svg=SVG_OK, fit="crop")
+    assert single.text != SVG_OK and _embedded_png(single.content).size[0] >= 256
+    square = image_bytes((64, 64))
+    zf = zipfile.ZipFile(io.BytesIO(post("/package", square, svg=SVG_OK, fit="crop").content))
+    assert zf.read("favicon.svg").decode() == SVG_OK
+    assert post("/convert", square, format="svg", svg=SVG_OK, fit="crop").text == SVG_OK
+    assert post("/convert", wide, format="svg", svg=SVG_OK).text == SVG_OK  # Auffüllen: Original
+
+
+def test_crawler_text_matches_fixed_ico_sizes():
+    body_de, body_en = client.get("/app").text, client.get("/app?lang=en").text
+    assert "favicon.ico mit 16, 32, 48 und 64 px" in body_de and "16 bis 256" not in body_de
+    assert "favicon.ico with 16, 32, 48 and 64 px" in body_en and "16 to 256" not in body_en
+    assert "Konverter" not in body_de and "onverter" not in body_en
 
 
 def test_snippet_endpoint_svg():
@@ -852,7 +919,7 @@ def test_buttons_and_active_language_dark_gold():
 
 def test_live_preview_three_groups_stage4():
     js = index_asset("js")
-    for text in ("Live-Vorschau", "Originalgrössen", "Browser-Tabs", "Startbildschirm", "Actual sizes", "Home screen"):
+    for text in ("Live-Vorschau", "Originalgrößen", "Browser-Tabs", "Startbildschirm", "Actual sizes", "Home screen"):
         assert text in js
     css = index_asset("css").replace(" ", "")
     # Breit nebeneinander (Grid ab 760 px), schmal untereinander; Schachbrett für Transparenz

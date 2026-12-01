@@ -55,7 +55,7 @@ afterEach(() => {
 describe('App', () => {
   it('zeigt Titel, Upload für Bilder und SVG und die Snippet-Vorschau', async () => {
     const { wrapper } = await mountApp()
-    expect(wrapper.find('h1').text()).toBe('Favicon Konverter')
+    expect(wrapper.find('h1').text()).toBe('Favicon-Generator')
     expect(wrapper.find('p').text()).toContain('ICO, PNG, WebP, GIF, BMP oder SVG')
     expect(wrapper.find('#fileInput').attributes('accept')).toContain('image/svg+xml')
     expect(wrapper.find('#label-text').text()).toBe('Datei auswählen oder hierher ziehen')
@@ -129,7 +129,7 @@ describe('App', () => {
 
     window.dispatchEvent(new CustomEvent('locale-changed', { detail: { locale: 'en' } }))
     await flushPromises()
-    expect(wrapper.find('h1').text()).toBe('Favicon Converter')
+    expect(wrapper.find('h1').text()).toBe('Favicon Generator')
     expect(wrapper.find('#status').text()).toBe('Please choose a file first.')
     expect(document.documentElement.getAttribute('lang')).toBe('en')
     expect(document.title).toBe('Favicon Generator – favicon.ico & Favicon Package | KodiniTools')
@@ -138,7 +138,7 @@ describe('App', () => {
     // Unbekannte Sprache wird ignoriert
     window.dispatchEvent(new CustomEvent('locale-changed', { detail: { locale: 'fr' } }))
     await flushPromises()
-    expect(wrapper.find('h1').text()).toBe('Favicon Converter')
+    expect(wrapper.find('h1').text()).toBe('Favicon Generator')
     wrapper.unmount()
   })
 
