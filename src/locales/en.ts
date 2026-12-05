@@ -35,7 +35,7 @@ const en: Record<keyof typeof de, string> = {
   formatHintBmp:
     'BMP has no transparency: transparent areas are filled white or with the background color. Several sizes come as a ZIP.',
   formatHintSvg:
-    'SVG is scalable and always a single file. An uploaded SVG stays a vector graphic without styling and cropping; otherwise the image is embedded.',
+    'SVG is scalable and always a single file. An uploaded SVG stays unchanged without styling and cropping. Otherwise the server converts the icon into vector paths; for photos with a lot of detail it is embedded as an image instead.',
   sizesLegend: 'Sizes (px)',
   styleLegend: 'Appearance',
   bgLabel: 'Background color',
@@ -65,7 +65,7 @@ const en: Record<keyof typeof de, string> = {
   processing: 'Processing...',
   done: 'Done! Download started.',
   doneSvgSkipped:
-    'Done! Download started. Note: the package contains no favicon.svg because the SVG file contains a DOCTYPE declaration, embedded images, external references or scripts, or is larger than 512 KB.',
+    'Done! Download started. Note: the package contains no favicon.svg. The SVG file contains a DOCTYPE declaration, embedded images, external references or scripts, or is larger than 512 KB, and the icon could not be converted into vector paths.',
   timeout: 'Request timed out – please try again.',
   noSize: 'Select at least one size.',
   httpError: 'Conversion failed (HTTP {status})',

@@ -34,7 +34,7 @@ export default {
   formatHintBmp:
     'BMP hat keine Transparenz: Transparente Flächen werden weiß bzw. in der Hintergrundfarbe gefüllt. Mehrere Größen kommen als ZIP.',
   formatHintSvg:
-    'SVG ist skalierbar und immer eine Datei. Ein hochgeladenes SVG bleibt ohne Gestaltung und ohne Zuschnitt als Vektorgrafik erhalten; sonst wird das Bild eingebettet.',
+    'SVG ist skalierbar und immer eine Datei. Ein hochgeladenes SVG bleibt ohne Gestaltung und ohne Zuschnitt unverändert erhalten. Sonst wandelt der Server das Icon in Vektorpfade um; bei Fotos mit vielen Details wird es stattdessen als Bild eingebettet.',
   sizesLegend: 'Größen (px)',
   styleLegend: 'Gestaltung',
   bgLabel: 'Hintergrundfarbe',
@@ -64,7 +64,7 @@ export default {
   processing: 'Wird verarbeitet...',
   done: 'Fertig! Download gestartet.',
   doneSvgSkipped:
-    'Fertig! Download gestartet. Hinweis: Das Paket enthält kein favicon.svg, weil die SVG-Datei eine DOCTYPE-Angabe, eingebettete Bilder, externe Verweise oder Skripte enthält oder größer als 512 KB ist.',
+    'Fertig! Download gestartet. Hinweis: Das Paket enthält kein favicon.svg. Die SVG-Datei enthält eine DOCTYPE-Angabe, eingebettete Bilder, externe Verweise oder Skripte oder ist größer als 512 KB, und das Icon ließ sich nicht in Vektorpfade umwandeln.',
   timeout: 'Zeitüberschreitung – bitte erneut versuchen.',
   noSize: 'Mindestens eine Größe auswählen.',
   httpError: 'Konvertierung fehlgeschlagen (HTTP {status})',

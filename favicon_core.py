@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import logging
 import re
 import xml.etree.ElementTree as ET
 import zipfile
@@ -10,6 +11,13 @@ from dataclasses import dataclass
 from enum import Enum
 
 from PIL import Image, ImageChops, ImageDraw, ImageOps, UnidentifiedImageError
+
+try:
+    import vtracer
+except ImportError:  # pragma: no cover - ohne VTracer bleibt es beim eingebetteten Bild
+    vtracer = None
+
+logger = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_PIXELS = 40_000_000  # z. B. 8000 x 5000
@@ -54,6 +62,22 @@ _RASTER_MEDIA = {
     OutputFormat.BMP: "image/bmp",
 }
 SVG_RASTER_MIN = 256  # Mindestkantenlänge des eingebetteten PNG in favicon.svg
+VECTOR_SIDE = 512  # Kantenlänge, auf der VTracer das fertige Icon in Pfade umwandelt
+# Wie der Bildkonverter (backend-deploy/routes/convert.js): an Logos mit Schrift und Kurven geprüft.
+# Flächenfarben sind Mittelwerte je Fläche und können um 1–2 Stufen vom Original abweichen (#FE0000 statt #FF0000).
+_VTRACER_OPTIONS = {
+    "colormode": "color",
+    "hierarchical": "stacked",
+    "mode": "spline",
+    "filter_speckle": 4,
+    "color_precision": 6,
+    "layer_difference": 32,
+    "corner_threshold": 60,
+    "length_threshold": 4.0,
+    "max_iterations": 10,
+    "splice_threshold": 45,
+    "path_precision": 2,
+}
 
 
 class ImageValidationError(ValueError):
@@ -250,6 +274,46 @@ def _svg_with_raster(master: Image.Image, side: int) -> bytes:
     ).encode()
 
 
+def vectorize(master: Image.Image) -> bytes | None:
+    """Wandelt das fertig gestaltete Icon mit VTracer in ein SVG aus Pfaden um (kein eingebettetes Bild).
+
+    None, wenn VTracer fehlt, scheitert oder das Ergebnis größer als SVG_MAX_BYTES wird
+    (typisch bei Fotos mit vielen Details); dann bleibt es beim eingebetteten Bild.
+    """
+    if vtracer is None:
+        return None
+    frame = master.convert("RGBA")
+    if frame.size != (VECTOR_SIDE, VECTOR_SIDE):
+        frame = frame.resize((VECTOR_SIDE, VECTOR_SIDE), Image.Resampling.LANCZOS)
+    # Halbtransparente Kanten deckend oder durchsichtig machen, sonst legt VTracer ausgefranste Ebenen an
+    frame.putalpha(frame.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
+    buf = io.BytesIO()
+    frame.save(buf, format="PNG")
+    try:
+        traced = vtracer.convert_raw_image_to_svg(buf.getvalue(), img_format="png", **_VTRACER_OPTIONS)
+    except Exception:  # VTracer ist eine native Erweiterung; jeder Fehler führt zum eingebetteten Bild
+        logger.exception("Vektorisierung fehlgeschlagen")
+        return None
+    root = re.search(r"<svg\b[^>]*>", traced)
+    if root is None:
+        return None
+    side = VECTOR_SIDE
+    # Eigener Wurzel-Tag mit viewBox, damit das SVG auf jede Icon-Größe skaliert (VTracer setzt keine)
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" viewBox="0 0 {side} {side}">'
+        + traced[root.end() :].strip()
+        + "\n"
+    ).encode()
+    if len(svg) > SVG_MAX_BYTES:
+        return None
+    return svg
+
+
+def _svg_from_master(master: Image.Image, side: int) -> bytes:
+    """Vektorisiertes SVG, sonst SVG mit eingebettetem PNG der Kantenlänge side."""
+    return vectorize(master) or _svg_with_raster(master, side)
+
+
 def keeps_original_svg(img: Image.Image, fit: FitMode, style: IconStyle) -> bool:
     """Ob das Original-SVG dem gewünschten Icon entspricht: keine Gestaltung und kein Zuschnitt.
 
@@ -271,7 +335,8 @@ def build_icons(
     ICO enthält alle Größen in einer Datei. PNG/WebP/GIF/BMP liefern bei einer Größe die Datei
     direkt, bei mehreren ein ZIP mit favicon-<n>x<n>.<ext> je Größe. SVG ist skalierbar und
     immer eine Datei: das geprüfte Original-SVG, wenn eines vorliegt und weder Gestaltung noch
-    Zuschnitt es verändern (keeps_original_svg), sonst ein SVG mit eingebettetem PNG.
+    Zuschnitt es verändern (keeps_original_svg), sonst das vektorisierte Icon (vectorize) und
+    ersatzweise ein SVG mit eingebettetem PNG.
     """
     style = style or IconStyle()
     if fmt is OutputFormat.ICO:
@@ -281,7 +346,7 @@ def build_icons(
             return svg_source.encode("utf-8"), "image/svg+xml", "favicon.svg"
         side = max(max(sizes), SVG_RASTER_MIN)
         master = apply_style(make_square(img, fit, side), style)
-        return _svg_with_raster(master, side), "image/svg+xml", "favicon.svg"
+        return _svg_from_master(master, side), "image/svg+xml", "favicon.svg"
     media_type = _RASTER_MEDIA[fmt]
     master = apply_style(make_square(img, fit, max(sizes)), style)
     files = {}
@@ -428,11 +493,25 @@ def build_package(
     style: IconStyle | None = None,
     theme_color: str | None = None,
     svg: str | None = None,
+    svg_fallback: bool = False,
 ) -> bytes:
-    """Erzeugt ein ZIP mit ICO, PNGs (Browser, Apple, Android inkl. maskable), Manifest und HTML-Snippet."""
+    """Erzeugt ein ZIP mit ICO, PNGs (Browser, Apple, Android inkl. maskable), Manifest und HTML-Snippet.
+
+    favicon.svg gibt es nur bei einer SVG-Quelle: ``svg`` ist das geprüfte Original, ``svg_fallback``
+    meldet eine SVG-Quelle, die die Prüfung nicht bestanden hat. Das Original wird übernommen, wenn
+    Gestaltung und Zuschnitt es nicht verändern; sonst wird das Icon vektorisiert. Gelingt das nicht,
+    wird das Bild eingebettet (geprüftes Original) oder favicon.svg fehlt (``svg_fallback``).
+    """
     style = style or IconStyle()
     square = make_square(img, fit, 512)
     master = apply_style(square, style)
+    favicon_svg: bytes | None = None
+    if svg is not None and keeps_original_svg(img, fit, style):
+        favicon_svg = svg.encode("utf-8")
+    elif svg is not None:
+        favicon_svg = _svg_from_master(master, 512)
+    elif svg_fallback:
+        favicon_svg = vectorize(master)
     # Deckende Fläche für Apple- und maskable Icons: gewählter Hintergrund, sonst Weiß
     solid = style.background or DEFAULT_MANIFEST_COLOR
     files: dict[str, bytes] = {
@@ -448,13 +527,10 @@ def build_package(
         "android-chrome-maskable-192x192.png": _maskable(square, 192, solid),
         "android-chrome-maskable-512x512.png": _maskable(square, 512, solid),
         "site.webmanifest": build_manifest(app_name, theme_color, style.background).encode("utf-8"),
-        "favicon-snippet.html": build_snippet(theme_color, svg=svg is not None).encode("utf-8"),
+        "favicon-snippet.html": build_snippet(theme_color, svg=favicon_svg is not None).encode("utf-8"),
     }
-    if svg is not None:
-        # Mit Gestaltung oder Zuschnitt: Bild einbetten, damit favicon.svg wie die übrigen Icons aussieht
-        files["favicon.svg"] = (
-            svg.encode("utf-8") if keeps_original_svg(img, fit, style) else _svg_with_raster(master, 512)
-        )
+    if favicon_svg is not None:
+        files["favicon.svg"] = favicon_svg
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for name, content in files.items():
