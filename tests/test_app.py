@@ -256,9 +256,11 @@ def test_convert_format_svg_returns_original_svg_without_style():
     res = post("/convert", image_bytes((64, 64)), format="svg", svg=svg, background="#00ff00", padding="20")
     root = assert_vector_svg(res.content)
     assert has_fill(root, "#00FF00") and has_fill(root, "#FF0000")
-    # unsicheres SVG wird abgelehnt
+    # unsicheres SVG wird nie ausgeliefert: SVG entsteht stattdessen aus dem Bild
     bad = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
-    assert post("/convert", image_bytes((64, 64)), format="svg", svg=bad).status_code == 400
+    res = post("/convert", image_bytes((64, 64)), format="svg", svg=bad)
+    assert res.status_code == 200 and b"script" not in res.content
+    assert has_fill(assert_vector_svg(res.content), "#FF0000")
 
 
 def test_build_icons_applies_style():
@@ -818,12 +820,12 @@ def test_package_with_valid_svg_has_no_notice():
     assert "x-favicon-notice" not in post("/package", image_bytes(), svg="").headers
 
 
-def test_convert_svg_still_rejects_unsafe_svg_localized():
-    """Die Einzeldatei „SVG“ meldet ein unbrauchbares SVG weiterhin als Fehler."""
+def test_convert_svg_vectorizes_instead_of_rejecting_unusable_svg(no_vtracer):
+    """Die Einzeldatei „SVG“ meldet ein unbrauchbares SVG nicht mehr als Fehler; ohne VTracer: eingebettetes Bild."""
     bad = '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"/>'
     res = post("/convert", image_bytes(), format="svg", svg=bad, lang="en")
-    assert res.status_code == 400
-    assert res.json()["detail"].startswith("Error: SVG contains disallowed content")
+    assert res.status_code == 200
+    assert b"onload" not in res.content and b"data:image/png;base64," in res.content
 
 
 def _embedded_png(svg_bytes: bytes) -> Image.Image:

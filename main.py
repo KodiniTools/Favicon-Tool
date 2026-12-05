@@ -291,6 +291,19 @@ def fonts():
     return list_fonts()
 
 
+def optional_svg(raw: str | None) -> tuple[str | None, bool]:
+    """SVG für favicon.svg im Paket: (geprüftes SVG oder None, Prüfung nicht bestanden?).
+
+    Ein SVG, das die Prüfung nicht besteht (DOCTYPE, eingebettete Bilder, externe Verweise, zu groß),
+    lässt das Paket nicht scheitern: Es entsteht aus dem hochgeladenen PNG, favicon.svg aus dessen
+    Vektorisierung. Gelingt diese nicht, fehlt favicon.svg und das Frontend erhält einen Hinweis.
+    """
+    try:
+        return validate_svg(raw), False
+    except ImageValidationError:
+        return None, True
+
+
 @app.post("/convert")
 async def convert(
     file: UploadFile = File(...),
@@ -307,7 +320,8 @@ async def convert(
     try:
         size_list = parse_sizes(sizes)
         style = parse_style(background, padding, radius)
-        svg_source = validate_svg(svg)
+        # Unbrauchbares SVG (DOCTYPE, Skripte, zu groß) wird verworfen: SVG entsteht dann aus dem Bild
+        svg_source, _ = optional_svg(svg)
         img = await run_in_threadpool(load_image, data)
         content, media_type, filename = await run_in_threadpool(
             build_icons, img, size_list, fit, style, format, svg_source
@@ -325,19 +339,6 @@ async def convert(
 # Hinweis an das Frontend: Paket wurde erstellt, aber ohne favicon.svg
 NOTICE_HEADER = "X-Favicon-Notice"
 NOTICE_SVG_SKIPPED = "svg-skipped"
-
-
-def optional_svg(raw: str | None) -> tuple[str | None, bool]:
-    """SVG für favicon.svg im Paket: (geprüftes SVG oder None, Prüfung nicht bestanden?).
-
-    Ein SVG, das die Prüfung nicht besteht (DOCTYPE, eingebettete Bilder, externe Verweise, zu groß),
-    lässt das Paket nicht scheitern: Es entsteht aus dem hochgeladenen PNG, favicon.svg aus dessen
-    Vektorisierung. Gelingt diese nicht, fehlt favicon.svg und das Frontend erhält einen Hinweis.
-    """
-    try:
-        return validate_svg(raw), False
-    except ImageValidationError:
-        return None, True
 
 
 @app.post("/package")
