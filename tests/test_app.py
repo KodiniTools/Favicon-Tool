@@ -35,6 +35,36 @@ def image_bytes(size=(100, 50), fmt="PNG", mode="RGBA", color=(255, 0, 0, 255)) 
     return buf.getvalue()
 
 
+@pytest.fixture
+def no_vtracer(monkeypatch):
+    """Server ohne VTracer: SVG-Ausgaben betten das Bild ein (bisheriges Verhalten)."""
+    monkeypatch.setattr(favicon_core, "vtracer", None)
+
+
+SVG_NS = "{http://www.w3.org/2000/svg}"
+
+
+def assert_vector_svg(data: bytes) -> ET.Element:
+    """Echtes SVG aus Pfaden: viewBox, mindestens ein Pfad, kein eingebettetes Bild, besteht die SVG-Prüfung."""
+    root = ET.fromstring(data)
+    assert root.get("viewBox") == "0 0 512 512"
+    assert next(root.iter(f"{SVG_NS}path"), None) is not None
+    assert next(root.iter(f"{SVG_NS}image"), None) is None
+    assert b"data:image" not in data
+    assert favicon_core.validate_svg(data.decode()) is not None
+    return root
+
+
+def has_fill(root: ET.Element, color: str, tolerance: int = 3) -> bool:
+    """Ob eine Fläche ungefähr diese Farbe hat (VTracer mittelt Farben je Fläche, z. B. #FE0000 statt #FF0000)."""
+    want = [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+    for path in root.iter(f"{SVG_NS}path"):
+        got = [int(path.get("fill")[i : i + 2], 16) for i in (1, 3, 5)]
+        if all(abs(a - b) <= tolerance for a, b in zip(got, want, strict=True)):
+            return True
+    return False
+
+
 def ico_sizes(data: bytes) -> set[tuple[int, int]]:
     return Image.open(io.BytesIO(data)).info["sizes"]
 
@@ -178,7 +208,7 @@ def test_gif_keeps_transparency_bmp_uses_background():
     assert Image.open(io.BytesIO(bmp)).convert("RGB").getpixel((0, 0)) == (0, 255, 0)
 
 
-def test_convert_format_svg_embeds_raster():
+def test_convert_format_svg_embeds_raster_without_vtracer(no_vtracer):
     res = post("/convert", image_bytes((64, 64)), sizes="16,32", format="svg")
     assert res.status_code == 200
     assert res.headers["content-type"].startswith("image/svg+xml")
@@ -192,16 +222,45 @@ def test_convert_format_svg_embeds_raster():
     assert png.size == (256, 256)
 
 
+def test_convert_format_svg_vectorizes_image():
+    """SVG aus einem Rasterbild: echte Pfade in der Farbe des Bildes statt eines eingebetteten PNG."""
+    res = post("/convert", image_bytes((64, 64)), sizes="16,32", format="svg")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("image/svg+xml")
+    assert "filename=favicon.svg" in res.headers["content-disposition"]
+    assert has_fill(assert_vector_svg(res.content), "#FF0000")
+
+
+def test_vectorize_falls_back_to_embedded_image_for_detailed_photos():
+    """Fotos mit vielen Details ergäben ein SVG über 512 KB: dann bleibt es beim eingebetteten Bild."""
+    noise = Image.effect_noise((512, 512), 80).convert("RGBA")
+    assert favicon_core.vectorize(noise) is None
+    content, media, _ = favicon_core.build_icons(noise, (32,), FitMode.PAD, fmt=favicon_core.OutputFormat.SVG)
+    assert media == "image/svg+xml" and b"data:image/png;base64," in content
+
+
+def test_vectorize_falls_back_when_vtracer_fails(monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("kaputt")
+
+    monkeypatch.setattr(favicon_core.vtracer, "convert_raw_image_to_svg", broken)
+    res = post("/convert", image_bytes((64, 64)), format="svg")
+    assert res.status_code == 200 and "data:image/png;base64," in res.text
+
+
 def test_convert_format_svg_returns_original_svg_without_style():
     svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'
     res = post("/convert", image_bytes((64, 64)), format="svg", svg=svg)
     assert res.text == svg
-    # mit Gestaltung: eingebettetes Raster, damit die Gestaltung erhalten bleibt
-    res = post("/convert", image_bytes((64, 64)), format="svg", svg=svg, background="#ffffff")
-    assert "data:image/png;base64," in res.text
-    # unsicheres SVG wird abgelehnt
+    # mit Gestaltung: vektorisiertes Icon, damit die Gestaltung erhalten bleibt
+    res = post("/convert", image_bytes((64, 64)), format="svg", svg=svg, background="#00ff00", padding="20")
+    root = assert_vector_svg(res.content)
+    assert has_fill(root, "#00FF00") and has_fill(root, "#FF0000")
+    # unsicheres SVG wird nie ausgeliefert: SVG entsteht stattdessen aus dem Bild
     bad = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
-    assert post("/convert", image_bytes((64, 64)), format="svg", svg=bad).status_code == 400
+    res = post("/convert", image_bytes((64, 64)), format="svg", svg=bad)
+    assert res.status_code == 200 and b"script" not in res.content
+    assert has_fill(assert_vector_svg(res.content), "#FF0000")
 
 
 def test_build_icons_applies_style():
@@ -705,8 +764,36 @@ def test_package_without_svg_unchanged():
     assert zf.read("favicon-snippet.html").decode() == favicon_core.SNIPPET_HTML
 
 
-def test_package_skips_unusable_svg_instead_of_failing():
-    """Ein SVG, das die Prüfung nicht besteht, lässt das Paket nicht scheitern: ZIP ohne favicon.svg + Hinweis."""
+def test_package_vectorizes_unusable_svg_source():
+    """Ein SVG, das die Prüfung nicht besteht, ergibt favicon.svg aus dem vektorisierten Icon, ohne Hinweis."""
+    doctype = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'
+    )
+    res = post("/package", image_bytes((64, 64)), svg=doctype)
+    assert res.status_code == 200 and "x-favicon-notice" not in res.headers
+    zf = zipfile.ZipFile(io.BytesIO(res.content))
+    assert has_fill(assert_vector_svg(zf.read("favicon.svg")), "#FF0000")
+    assert "favicon.svg" in zf.read("favicon-snippet.html").decode()
+
+
+def test_package_without_svg_source_has_no_favicon_svg():
+    """Ohne SVG-Quelle (Foto, Text) bleibt das Paket wie bisher: kein favicon.svg, kein Hinweis."""
+    res = post("/package", image_bytes((64, 64)))
+    assert "x-favicon-notice" not in res.headers
+    assert "favicon.svg" not in zipfile.ZipFile(io.BytesIO(res.content)).namelist()
+
+
+def test_package_svg_follows_style_vectorized():
+    res = post("/package", image_bytes((64, 64)), svg=SVG_OK, radius="50", padding="20", background="#112233")
+    zf = zipfile.ZipFile(io.BytesIO(res.content))
+    root = assert_vector_svg(zf.read("favicon.svg"))
+    assert has_fill(root, "#112233") and has_fill(root, "#FF0000")
+
+
+def test_package_skips_unusable_svg_without_vtracer(no_vtracer):
+    """Ohne VTracer: ZIP ohne favicon.svg + Hinweis statt eines Fehlers."""
     doctype = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n'
@@ -722,7 +809,7 @@ def test_package_skips_unusable_svg_instead_of_failing():
         assert 'sizes="any"' in zf.read("favicon-snippet.html").decode()
 
 
-def test_package_skips_oversized_svg(monkeypatch):
+def test_package_skips_oversized_svg(monkeypatch, no_vtracer):
     monkeypatch.setattr(favicon_core, "SVG_MAX_BYTES", 10)
     res = post("/package", image_bytes(), svg=SVG_OK)
     assert res.status_code == 200 and res.headers["x-favicon-notice"] == "svg-skipped"
@@ -733,12 +820,12 @@ def test_package_with_valid_svg_has_no_notice():
     assert "x-favicon-notice" not in post("/package", image_bytes(), svg="").headers
 
 
-def test_convert_svg_still_rejects_unsafe_svg_localized():
-    """Die Einzeldatei „SVG“ meldet ein unbrauchbares SVG weiterhin als Fehler."""
+def test_convert_svg_vectorizes_instead_of_rejecting_unusable_svg(no_vtracer):
+    """Die Einzeldatei „SVG“ meldet ein unbrauchbares SVG nicht mehr als Fehler; ohne VTracer: eingebettetes Bild."""
     bad = '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"/>'
     res = post("/convert", image_bytes(), format="svg", svg=bad, lang="en")
-    assert res.status_code == 400
-    assert res.json()["detail"].startswith("Error: SVG contains disallowed content")
+    assert res.status_code == 200
+    assert b"onload" not in res.content and b"data:image/png;base64," in res.content
 
 
 def _embedded_png(svg_bytes: bytes) -> Image.Image:
@@ -747,7 +834,7 @@ def _embedded_png(svg_bytes: bytes) -> Image.Image:
     return Image.open(io.BytesIO(base64.b64decode(href.split(",", 1)[1]))).convert("RGBA")
 
 
-def test_package_svg_follows_style():
+def test_package_svg_follows_style_without_vtracer(no_vtracer):
     """Mit Gestaltung sieht favicon.svg wie die übrigen Icons aus (eingebettetes Bild statt Original)."""
     res = post("/package", image_bytes((64, 64)), svg=SVG_OK, radius="50", padding="20", background="#112233")
     zf = zipfile.ZipFile(io.BytesIO(res.content))
@@ -758,7 +845,7 @@ def test_package_svg_follows_style():
     assert "favicon.svg" in zf.read("favicon-snippet.html").decode()
 
 
-def test_svg_follows_crop_for_non_square_images():
+def test_svg_follows_crop_for_non_square_images(no_vtracer):
     """„Mittig zuschneiden“ gilt auch für favicon.svg; quadratische Bilder behalten das Original."""
     wide = image_bytes((64, 32))
     zf = zipfile.ZipFile(io.BytesIO(post("/package", wide, svg=SVG_OK, fit="crop").content))
