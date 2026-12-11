@@ -13,8 +13,7 @@ import './styles/stage2-header.css'
 // Konsolen-Look (Editor, FAQ, Werkzeugkopf) zuletzt, damit er die früheren Etappen überlagert
 import './styles/console.css'
 
-const theme = document.querySelector<HTMLSelectElement>('#favicon-theme')
-connectToolTheme(theme)
+connectToolTheme()
 
 const view = document.getElementById('favicon-view')
 // Serverseitige Seiten ohne Vue: Landingpage (/) und FAQ (/faq)
@@ -57,14 +56,6 @@ function updateLanguage() {
     url.searchParams.set('lang', lang)
     location.replace(url.href)
     return
-  }
-  const themeLabel = document.querySelector('[data-favicon-theme-label]')
-  if (theme && themeLabel) {
-    themeLabel.textContent = lang === 'en' ? 'Theme' : 'Design'
-    const labels = lang === 'en' ? ['System', 'Light', 'Dark'] : ['System', 'Hell', 'Dunkel']
-    for (const [index, option] of Array.from(theme.options).entries()) {
-      option.textContent = labels[index] ?? option.textContent
-    }
   }
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-favicon-link]')) {
     const entry = TOOL_LINKS[lang][link.dataset.faviconLink ?? '']

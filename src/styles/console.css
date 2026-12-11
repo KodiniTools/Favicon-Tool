@@ -430,8 +430,7 @@
   background: var(--eq-console-bg);
 }
 
-#app .favicon-nav a,
-#app .favicon-theme select {
+#app .favicon-nav a {
   border: 1px solid var(--eq-console-btn-border);
   border-radius: 10px;
   background: var(--eq-console-btn);
@@ -465,8 +464,7 @@
   stroke-linecap: round;
 }
 
-#app .favicon-nav a:focus-visible,
-#app .favicon-theme select:focus-visible {
+#app .favicon-nav a:focus-visible {
   outline: 2px solid var(--eq-focus);
   outline-offset: 2px;
 }
