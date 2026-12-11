@@ -28,7 +28,7 @@ from favicon_core import (
     parse_style,
     validate_svg,
 )
-from landing import render_landing, render_navigation
+from landing import faq_json_ld, render_faq, render_landing, render_navigation
 
 app = FastAPI(title="Favicon Generator")
 
@@ -116,9 +116,29 @@ SEO = {
     },
 }
 
+# Titel und Beschreibung der FAQ-Unterseite (/faq)
+FAQ_SEO = {
+    Lang.DE: {
+        "title": "Favicon-Generator: häufige Fragen | KodiniTools",
+        "description": (
+            "Antworten zum Favicon-Generator: Formate, Inhalt des Favicon-Pakets, Text- und Emoji-Icons, "
+            "SVG und Datenschutz beim Hochladen."
+        ),
+    },
+    Lang.EN: {
+        "title": "Favicon Generator: frequently asked questions | KodiniTools",
+        "description": (
+            "Answers about the Favicon Generator: formats, contents of the favicon package, text and emoji icons, "
+            "SVG and privacy when uploading."
+        ),
+    },
+}
 
-def page_url(lang: Lang) -> str:
-    return SITE_URL if lang is Lang.DE else f"{SITE_URL}?lang=en"
+
+def page_url(lang: Lang, path: str = "") -> str:
+    """Öffentliche URL einer Seite; path ist "" (Landingpage) oder "faq"."""
+    url = f"{SITE_URL}{path}"
+    return url if lang is Lang.DE else f"{url}?lang=en"
 
 
 def image_url(lang: Lang) -> str:
@@ -142,13 +162,19 @@ def render_content(lang: Lang) -> str:
     )
 
 
-def render_index(template: str, lang: Lang, *, editor: bool = False) -> str:
-    """Setzt Sprache, Titel und SEO-Metadaten (canonical, hreflang, Open Graph, JSON-LD) in den Head."""
-    seo = SEO[lang]
+def render_index(template: str, lang: Lang, *, editor: bool = False, faq: bool = False) -> str:
+    """Setzt Sprache, Titel und SEO-Metadaten (canonical, hreflang, Open Graph, JSON-LD) in den Head.
+
+    Ohne Schalter die Landingpage (/), mit editor=True den Editor (/app), mit faq=True die FAQ-Seite (/faq).
+    """
+    seo = {**SEO[lang], **FAQ_SEO[lang]} if faq else SEO[lang]
+    path = "faq" if faq else ""
     other = Lang.EN if lang is Lang.DE else Lang.DE
     e = html.escape
-    json_ld = json.dumps(
-        {
+    structured = (
+        faq_json_ld(lang.value)
+        if faq
+        else {
             "@context": "https://schema.org",
             "@type": "WebApplication",
             "name": "Favicon Generator",
@@ -160,22 +186,22 @@ def render_index(template: str, lang: Lang, *, editor: bool = False) -> str:
             "screenshot": image_url(lang),
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
             "publisher": {"@type": "Organization", "name": "KodiniTools", "url": "https://kodinitools.com/"},
-        },
-        ensure_ascii=False,
-    ).replace("</", "<\\/")
+        }
+    )
+    json_ld = json.dumps(structured, ensure_ascii=False).replace("</", "<\\/")
     head = "\n    ".join(
         [
             f'<meta name="description" content="{e(seo["description"])}">',
             '<meta name="robots" content="index, follow, max-image-preview:large">',
-            f'<link rel="canonical" href="{e(page_url(lang))}">',
-            f'<link rel="alternate" hreflang="de" href="{e(page_url(Lang.DE))}">',
-            f'<link rel="alternate" hreflang="en" href="{e(page_url(Lang.EN))}">',
-            f'<link rel="alternate" hreflang="x-default" href="{e(page_url(Lang.DE))}">',
+            f'<link rel="canonical" href="{e(page_url(lang, path))}">',
+            f'<link rel="alternate" hreflang="de" href="{e(page_url(Lang.DE, path))}">',
+            f'<link rel="alternate" hreflang="en" href="{e(page_url(Lang.EN, path))}">',
+            f'<link rel="alternate" hreflang="x-default" href="{e(page_url(Lang.DE, path))}">',
             '<meta property="og:type" content="website">',
             '<meta property="og:site_name" content="KodiniTools">',
             f'<meta property="og:title" content="{e(seo["title"])}">',
             f'<meta property="og:description" content="{e(seo["description"])}">',
-            f'<meta property="og:url" content="{e(page_url(lang))}">',
+            f'<meta property="og:url" content="{e(page_url(lang, path))}">',
             f'<meta property="og:locale" content="{seo["og_locale"]}">',
             f'<meta property="og:locale:alternate" content="{SEO[other]["og_locale"]}">',
             f'<meta property="og:image" content="{e(image_url(lang))}">',
@@ -191,6 +217,12 @@ def render_index(template: str, lang: Lang, *, editor: bool = False) -> str:
             f'<script type="application/ld+json">{json_ld}</script>',
         ]
     )
+    if faq:
+        current, content = "faq", render_faq(lang.value)
+    elif editor:
+        current, content = "editor", render_content(lang)
+    else:
+        current, content = "overview", render_landing(lang.value)
     title_de = f"<title>{e(SEO[Lang.DE]['title'], quote=False)}</title>"
     for marker in ('<html lang="de">', title_de, "<!--SEO-->", "<!--TOOL_NAV-->", "<!--CONTENT-->"):
         if template.count(marker) != 1:
@@ -199,13 +231,14 @@ def render_index(template: str, lang: Lang, *, editor: bool = False) -> str:
         template.replace('<html lang="de">', f'<html lang="{lang.value}">')
         .replace(title_de, f"<title>{e(seo['title'], quote=False)}</title>")
         .replace("<!--SEO-->", head)
-        .replace("<!--TOOL_NAV-->", render_navigation(lang.value, editor))
-        .replace("<!--CONTENT-->", render_content(lang) if editor else render_landing(lang.value))
+        .replace("<!--TOOL_NAV-->", render_navigation(lang.value, current))
+        .replace("<!--CONTENT-->", content)
     )
 
 
 HTML_PAGES = {lang: render_index(HTML_CONTENT, lang) for lang in Lang}
 EDITOR_PAGES = {lang: render_index(HTML_CONTENT, lang, editor=True) for lang in Lang}
+FAQ_PAGES = {lang: render_index(HTML_CONTENT, lang, faq=True) for lang in Lang}
 
 
 async def read_limited(file: UploadFile, lang: Lang = Lang.DE) -> bytes:
@@ -233,6 +266,17 @@ def editor(lang: str | None = Query(None)):
     return EDITOR_PAGES[Lang.EN if lang == "en" else Lang.DE]
 
 
+@app.get("/faq", response_class=HTMLResponse)
+def faq_page(lang: str | None = Query(None)):
+    return FAQ_PAGES[Lang.EN if lang == "en" else Lang.DE]
+
+
+@app.get("/faq/", include_in_schema=False)
+def faq_with_slash(lang: str | None = Query(None)):
+    suffix = f"?lang={lang}" if lang in {"de", "en"} else ""
+    return RedirectResponse(f"../faq{suffix}")
+
+
 @app.get("/app/", include_in_schema=False)
 def editor_with_slash(lang: str | None = Query(None)):
     # Relative Weiterleitung funktioniert auch unter dem vorgeschalteten NGINX-Unterpfad.
@@ -241,12 +285,14 @@ def editor_with_slash(lang: str | None = Query(None)):
 
 
 def render_sitemap() -> str:
-    """Sitemap der Seite (DE und EN mit hreflang); im robots.txt der Domain einzutragen."""
-    alternates = "".join(
-        f'<xhtml:link rel="alternate" hreflang="{code}" href="{html.escape(page_url(lang))}"/>'
-        for code, lang in (("de", Lang.DE), ("en", Lang.EN), ("x-default", Lang.DE))
-    )
-    urls = "".join(f"<url><loc>{html.escape(page_url(lang))}</loc>{alternates}</url>" for lang in Lang)
+    """Sitemap (Landingpage und FAQ, je DE und EN mit hreflang); im robots.txt der Domain einzutragen."""
+    urls = ""
+    for path in ("", "faq"):
+        alternates = "".join(
+            f'<xhtml:link rel="alternate" hreflang="{code}" href="{html.escape(page_url(lang, path))}"/>'
+            for code, lang in (("de", Lang.DE), ("en", Lang.EN), ("x-default", Lang.DE))
+        )
+        urls += "".join(f"<url><loc>{html.escape(page_url(lang, path))}</loc>{alternates}</url>" for lang in Lang)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'

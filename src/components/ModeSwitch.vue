@@ -53,13 +53,14 @@
     background: var(--ds-surface-2);
   }
   .mode label:has(input:checked) {
-    border-color: var(--favicon-gold);
-    background: var(--favicon-gold);
-    color: var(--favicon-on-gold);
-    box-shadow: var(--ds-shadow-overlay);
+    border-color: var(--favicon-knob-border);
+    background: var(--favicon-knob-face);
+    color: var(--favicon-on-knob);
+    text-shadow: var(--favicon-on-knob-contour);
+    box-shadow: var(--favicon-knob-shadow);
   }
   .mode input {
-    accent-color: var(--favicon-on-gold);
+    accent-color: var(--favicon-knob-border);
   }
   .mode label:focus-within {
     box-shadow: var(--ds-focus-ring);

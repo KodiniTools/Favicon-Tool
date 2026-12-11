@@ -1,0 +1,589 @@
+/*
+ * Konsolen-Look für Editor (/app), FAQ (/faq) und Werkzeugkopf.
+ * Vorbild: KodiniTools/Bildkonverter, src/styles/kodini-console-stage5.css (Editor) und
+ * kodini-console-subpages-stage7.css (FAQ); die Konsolen-Werte (--eq-*) stammen von dort.
+ *
+ * Bewusste Ausnahme von den flachen Regeln der Komponenten: Konsole, Metallplatte und Goldknöpfe brauchen
+ * Verläufe und eigene Schatten. Deshalb stehen sie gesammelt hier, jede Regel ist auf #app begrenzt
+ * (schlägt nicht in die SSI-Partials durch, geprüft in src/__tests__/styles.spec.ts).
+ *
+ * Barrierefreiheit (WCAG 2.1 AA): Textpaare >= 4,5:1, Bedienelemente und Fokus >= 3:1.
+ * Goldknöpfe: Tokens --favicon-knob-* in stage1.css (hell: weisse Schrift mit geschlossener Kontur).
+ */
+
+/* ---------- Konsolen-Variablen ---------- */
+#app {
+  --eq-console-bg: linear-gradient(180deg, #23262d, #16181d);
+  --eq-console-border: #3b4658;
+  --eq-console-text: #eef1f5;
+  --eq-console-muted: #a3acb9;
+  --eq-console-gold: #e9c27c;
+  --eq-console-btn: linear-gradient(180deg, #3c3f46, #2a2c31);
+  --eq-console-btn-hover: linear-gradient(180deg, #474b53, #33363c);
+  --eq-console-btn-border: #727884;
+  --eq-console-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+  --eq-screen-bg: linear-gradient(180deg, #3a3c42, #26282d);
+  --eq-screen-border: #4a4d55;
+  --eq-screen-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --eq-lcd-bg: #151a22;
+  --eq-lcd-border: #0c0f14;
+  --eq-lcd-grid:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 11.11%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 25%);
+  --eq-rail-dark: #6b717c;
+  --eq-rail-blue: #2f8ae8;
+  --eq-plate-text: #1b2230;
+  --eq-plate-border: #5d6168;
+  --eq-plate-field: rgba(255, 255, 255, 0.6);
+  --eq-plate-field-border: rgba(0, 0, 0, 0.28);
+  --eq-plate-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45);
+  --eq-metal-plate:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.05) 0 1px,
+      rgba(0, 0, 0, 0.035) 1px 2px,
+      transparent 2px 4px
+    ),
+    linear-gradient(
+      90deg,
+      #8a8f97 0%,
+      #c9ccd1 18%,
+      #e9eaec 32%,
+      #b9bcc2 50%,
+      #dcdde0 66%,
+      #a6aab1 84%,
+      #8d9198 100%
+    );
+  --eq-focus: #69dce8;
+  --eq-plate-focus: #14213a;
+  --eq-active-bg: transparent;
+  --eq-hover-border: #8c6a33;
+}
+
+:root[data-theme='light'] #app {
+  --eq-console-bg: linear-gradient(180deg, #ffffff, #f1efe9);
+  --eq-console-border: #b5ae9f;
+  --eq-console-text: #14213a;
+  --eq-console-muted: #3f4a60;
+  --eq-console-gold: #734d10;
+  --eq-console-btn: linear-gradient(180deg, #ffffff, #ece9e1);
+  --eq-console-btn-hover: linear-gradient(180deg, #ffffff, #e2ded3);
+  --eq-console-btn-border: #7d7767;
+  --eq-console-shadow: 0 24px 48px -28px rgba(40, 30, 10, 0.35);
+  --eq-screen-bg: linear-gradient(180deg, #f5f3ee, #e9e6de);
+  --eq-screen-border: #b5ae9f;
+  --eq-screen-shadow: inset 0 1px 0 #ffffff;
+  --eq-lcd-bg: #fdfcfa;
+  --eq-lcd-border: #b5ae9f;
+  --eq-lcd-grid:
+    repeating-linear-gradient(90deg, rgba(20, 33, 58, 0.05) 0 1px, transparent 1px 11.11%),
+    repeating-linear-gradient(0deg, rgba(20, 33, 58, 0.05) 0 1px, transparent 1px 25%);
+  --eq-rail-dark: #5a6373;
+  --eq-rail-blue: #0f5aa8;
+  --eq-plate-text: #14213a;
+  --eq-plate-border: #8f96a1;
+  --eq-plate-field: #ffffff;
+  --eq-plate-field-border: #7d7767;
+  --eq-plate-shadow: inset 0 1px 0 #ffffff, 0 2px 6px rgba(20, 33, 58, 0.12);
+  --eq-metal-plate:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.35) 0 1px,
+      rgba(0, 0, 0, 0.02) 1px 2px,
+      transparent 2px 4px
+    ),
+    linear-gradient(
+      90deg,
+      #dcdee2 0%,
+      #eeeff1 18%,
+      #f8f8f9 32%,
+      #e4e6e9 50%,
+      #f1f2f3 66%,
+      #e0e2e6 84%,
+      #dcdee2 100%
+    );
+  --eq-focus: #0058a0;
+  --eq-plate-focus: #0058a0;
+  --eq-active-bg: #f8ecd4;
+}
+
+/* Bedien-Tokens in der Konsole: Flächen, Rahmen und Fokus passend zum Gerät. Fokus blau statt
+   Hellgold, weil Hellgold auf hellen Flächen 3:1 nicht erreicht. */
+#app .console {
+  --ds-surface-0: #151a22;
+  --ds-surface-1: #1b2029;
+  --ds-surface-2: #2a2c31;
+  --ds-surface-3: #33363c;
+  --ds-border: #3d4149;
+  --ds-border-strong: #727884;
+  --ds-text: #eef1f5;
+  --ds-text-2: #a3acb9;
+  --ds-text-3: #98a1ae;
+  --ds-accent: #e9c27c;
+  --ds-accent-soft: rgba(233, 194, 124, 0.14);
+  --ds-danger: #fca5a5;
+  --ds-focus-ring: 0 0 0 2px var(--ds-surface-0), 0 0 0 4px var(--eq-focus);
+}
+
+:root[data-theme='light'] #app .console {
+  --ds-surface-0: #fdfcfa;
+  --ds-surface-1: #ffffff;
+  --ds-surface-2: #f5f3ee;
+  --ds-surface-3: #ece9e1;
+  --ds-border: #b5ae9f;
+  --ds-border-strong: #7d7767;
+  --ds-text: #14213a;
+  --ds-text-2: #3f4a60;
+  --ds-text-3: #4d576b;
+  --ds-accent: #734d10;
+  --ds-accent-soft: rgba(201, 152, 77, 0.16);
+  --ds-danger: #a3221b;
+}
+
+/* ---------- Konsole: Editor und FAQ sind ein Gerät ---------- */
+#app .console {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--eq-console-border);
+  border-radius: 26px;
+  background: var(--eq-console-bg);
+  box-shadow:
+    var(--eq-console-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--eq-console-text);
+  text-align: start;
+}
+
+:root[data-theme='light'] #app .console {
+  box-shadow:
+    var(--eq-console-shadow),
+    inset 0 1px 0 #ffffff;
+}
+
+#app .console :focus-visible {
+  outline: 2px solid var(--eq-focus);
+  outline-offset: 2px;
+}
+
+#app .console > form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+#app .console > form > *,
+#app .console :is(.icon-preview, .outputs, #status, .snippet) {
+  margin: 0;
+}
+
+#app .console #status:empty {
+  display: none;
+}
+
+/* ---------- Kopf: gebürstete Metallplatte ---------- */
+#app .console-plate {
+  padding: clamp(18px, 3vw, 28px) clamp(16px, 3vw, 24px);
+  border: 1px solid var(--eq-plate-border);
+  border-radius: 12px;
+  background: var(--eq-metal-plate);
+  box-shadow: var(--eq-plate-shadow);
+  color: var(--eq-plate-text);
+  text-align: center;
+}
+
+#app .console-plate :is(h1, p) {
+  color: var(--eq-plate-text);
+}
+
+#app .console-plate h1 {
+  margin: 0 0 6px;
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+
+#app .console-plate p {
+  max-width: 760px;
+  margin: 0 auto;
+  font-size: var(--ds-text-lg);
+}
+
+#app .console-plate .console-eyebrow {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 2px 12px;
+  border: 1px solid var(--eq-plate-field-border);
+  border-radius: 999px;
+  background: var(--eq-plate-field);
+  color: #1b2230;
+  font-size: 12px;
+  letter-spacing: 3.2px;
+  text-transform: uppercase;
+}
+
+/* Auf der hellen Metallplatte ist der Fokus in beiden Themes dunkelblau */
+#app .console-plate :focus-visible {
+  outline-color: var(--eq-plate-focus);
+}
+
+/* ---------- Module: Abschnitte als „Bildschirm“ ---------- */
+#app .console :is(.mode, #textPanel, .icon-preview, form > fieldset, .output, .console-module) {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--eq-screen-border);
+  border-radius: 14px;
+  background: var(--eq-screen-bg);
+  box-shadow: var(--eq-screen-shadow);
+  color: var(--eq-console-text);
+}
+
+#app .console .mode {
+  padding: 8px;
+}
+
+/* Fieldset-Legende als Modulüberschrift */
+#app .console form > fieldset {
+  padding-top: 10px;
+}
+
+#app .console :is(legend, .icon-preview h2, .output h2, .console-module h2) {
+  color: var(--eq-console-text);
+  letter-spacing: 0.01em;
+}
+
+#app .console form > fieldset > legend {
+  padding: 2px 10px;
+  border: 1px solid var(--eq-screen-border);
+  border-radius: 999px;
+  background: var(--eq-lcd-bg);
+  font-size: var(--ds-text-sm);
+}
+
+#app .console .icon-preview h2,
+#app .console .output h2,
+#app .console .console-module h2 {
+  font-size: 17px;
+  font-weight: 400;
+}
+
+#app .console :is(.output-note, .hint, .icon-preview figcaption) {
+  color: var(--eq-console-muted);
+}
+
+/* ---------- Display-Flächen (LCD) ---------- */
+#app .console :is(.dropzone, .preview-group, .output fieldset, .snippet pre) {
+  border-color: var(--eq-lcd-border);
+  background: var(--eq-lcd-grid), var(--eq-lcd-bg);
+}
+
+#app .console .output fieldset {
+  border-radius: 10px;
+}
+
+#app .console .dropzone {
+  border-style: dashed;
+  border-width: 2px;
+  border-color: var(--eq-console-btn-border);
+}
+
+#app .console .dropzone:hover,
+#app .console .dropzone.dragover {
+  border-color: var(--eq-console-gold);
+  background: var(--eq-lcd-grid), var(--eq-lcd-bg);
+}
+
+#app .console .dropzone-icon {
+  stroke: var(--eq-console-gold);
+}
+
+/* ---------- Regler: blaue Schiene, goldener Schieberknopf ---------- */
+#app .console input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: var(--ds-control-md);
+  background: transparent;
+}
+
+#app .console input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--eq-rail-blue) 0 var(--fill, 0%),
+    var(--eq-rail-dark) var(--fill, 0%)
+  );
+}
+
+#app .console input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--eq-rail-dark);
+}
+
+#app .console input[type='range']::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--eq-rail-blue);
+}
+
+#app .console input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 1px solid var(--favicon-knob-border);
+  border-radius: 50%;
+  background: var(--favicon-knob-face);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+#app .console input[type='range']::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--favicon-knob-border);
+  border-radius: 50%;
+  background: var(--favicon-knob-face);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+#app .console input[type='range']:focus-visible {
+  outline: 2px solid var(--eq-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---------- Werkzeugkopf: Konsolen-Tasten, gewählte Seite mit Goldrahmen ---------- */
+#app .favicon-header {
+  border-block: 1px solid var(--eq-console-border);
+  background: var(--eq-console-bg);
+}
+
+#app .favicon-nav a,
+#app .favicon-theme select {
+  border: 1px solid var(--eq-console-btn-border);
+  border-radius: 10px;
+  background: var(--eq-console-btn);
+  color: var(--eq-console-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+#app .favicon-nav a {
+  gap: 6px;
+}
+
+#app .favicon-nav a:hover {
+  border-color: var(--eq-hover-border);
+  background: var(--eq-console-btn-hover);
+  color: var(--eq-console-text);
+}
+
+#app .favicon-nav a[aria-current='page'] {
+  padding-inline: calc(0.75rem - 1px);
+  border: 2px solid var(--eq-console-gold);
+  background: var(--eq-active-bg);
+  box-shadow: none;
+}
+
+#app .favicon-nav svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+#app .favicon-nav a:focus-visible,
+#app .favicon-theme select:focus-visible {
+  outline: 2px solid var(--eq-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- FAQ: Seite, Fragen als Display-Flächen ---------- */
+#app .favicon-faq {
+  margin-top: clamp(1.5rem, 5vw, 3rem);
+}
+
+#app .console-module h2 {
+  margin: 0 0 12px;
+  line-height: 1.3;
+}
+
+#app .favicon-more {
+  margin: 1rem 0 0;
+}
+
+#app .console .console-faq {
+  display: grid;
+  gap: 10px;
+}
+
+#app .console-faq details {
+  border: 1px solid var(--eq-lcd-border);
+  border-radius: 12px;
+  background: var(--eq-lcd-bg);
+}
+
+#app .console-faq details:hover {
+  border-color: var(--eq-hover-border);
+}
+
+#app .console-faq details[open] {
+  border-color: var(--eq-console-gold);
+}
+
+#app .console-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  color: var(--eq-console-text);
+  font-size: var(--ds-text-lg);
+  cursor: pointer;
+  list-style: none;
+}
+
+#app .console-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Pfeil als Rahmen-Winkel, damit er ohne Bild auskommt */
+#app .console-faq summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 4px;
+  border-right: 2px solid var(--eq-console-gold);
+  border-bottom: 2px solid var(--eq-console-gold);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+#app .console-faq details[open] summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+#app .console-faq details p {
+  margin: 0;
+  padding: 0 16px 14px;
+  color: var(--eq-console-muted);
+  font-size: var(--ds-text-md);
+}
+
+#app .console-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#app .console-actions p {
+  margin: 0;
+  color: var(--eq-console-muted);
+}
+
+#app .console-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Konsolen-Taste als Link (Blog, „Alle Fragen“) */
+#app .console-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--eq-console-btn-border);
+  border-radius: 10px;
+  background: var(--eq-console-btn);
+  color: var(--eq-console-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  text-decoration: none;
+}
+
+#app .console-key:hover {
+  border-color: var(--eq-hover-border);
+  background: var(--eq-console-btn-hover);
+}
+
+#app :is(.console-key, .favicon-launch):focus-visible {
+  outline: 2px solid var(--eq-focus);
+  outline-offset: 3px;
+}
+
+#app .console-key svg,
+#app .favicon-launch svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Symbole auf hellem Goldknopf: Kontur wie die Schrift */
+:root[data-theme='light'] #app .favicon-launch svg {
+  filter: drop-shadow(0 0 1px #4a2f0a) drop-shadow(0 1px 0 #4a2f0a);
+}
+
+/* ---------- Mehr Kontrast gewünscht: flache Flächen, kräftige Rahmen ---------- */
+@media (prefers-contrast: more) {
+  #app :is(.console, .console-plate, .console-module) {
+    box-shadow: none;
+  }
+
+  #app .console :is(.mode, #textPanel, .icon-preview, form > fieldset, .output) {
+    box-shadow: none;
+    border-color: var(--eq-console-btn-border);
+  }
+}
+
+/* ---------- Erzwungene Farben (Windows-Kontrastmodus) ---------- */
+@media (forced-colors: active) {
+  #app :is(.console, .console-plate, .console-module, .console-faq details, .console-key) {
+    border: 1px solid CanvasText;
+  }
+
+  #app button,
+  #app .favicon-launch {
+    border: 1px solid ButtonText;
+    text-shadow: none;
+  }
+}
+
+/* ---------- Schmale Ansicht ---------- */
+@media (max-width: 600px) {
+  #app .console {
+    gap: 10px;
+    padding: 10px;
+    border-radius: 20px;
+  }
+
+  #app .console > form {
+    gap: 10px;
+  }
+
+  #app .console :is(.mode, #textPanel, .icon-preview, form > fieldset, .output, .console-module) {
+    padding: 12px;
+  }
+
+  #app .console .mode {
+    padding: 6px;
+  }
+
+  #app .console-actions > div,
+  #app .console-actions .console-key,
+  #app .console-actions .favicon-launch {
+    width: 100%;
+    justify-content: center;
+  }
+}

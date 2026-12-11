@@ -252,6 +252,8 @@
     font-size: var(--ds-text-md);
     font-weight: var(--ds-weight-regular);
     text-align: left;
+    text-shadow: none;
+    box-shadow: none;
     cursor: pointer;
   }
   /* Globale App-Button-Stile (Akzentfläche, Hover) hier nicht übernehmen */
