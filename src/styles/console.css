@@ -298,6 +298,76 @@
   stroke: var(--eq-console-gold);
 }
 
+/* ---------- HTML-Code: aufklappbares Modul wie die Fragen der FAQ ---------- */
+#app .console .snippet {
+  min-width: 0;
+  border: 1px solid var(--eq-screen-border);
+  border-radius: 14px;
+  background: var(--eq-screen-bg);
+  box-shadow: var(--eq-screen-shadow);
+}
+
+#app .console .snippet[open] {
+  padding-bottom: 16px;
+}
+
+#app .console .snippet summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  color: var(--eq-console-text);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  list-style: none;
+}
+
+#app .console .snippet summary::-webkit-details-marker {
+  display: none;
+}
+
+#app .console .snippet summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 4px;
+  border-right: 2px solid var(--eq-console-gold);
+  border-bottom: 2px solid var(--eq-console-gold);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+#app .console .snippet[open] summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+#app .console .snippet pre {
+  margin: 0 18px 12px;
+  border-radius: 10px;
+  color: var(--eq-console-text);
+}
+
+#app .console .snippet .copy-row {
+  padding-inline: 18px;
+}
+
+#app .console .snippet #copyStatus {
+  color: var(--eq-console-muted);
+}
+
+/* ---------- Statusmeldung: Anzeige-Feld statt losem Text ---------- */
+#app .console #status:not(:empty) {
+  padding: 10px 16px;
+  border: 1px solid var(--eq-lcd-border);
+  border-radius: 10px;
+  background: var(--eq-lcd-bg);
+  text-align: center;
+}
+
 /* ---------- Regler: blaue Schiene, goldener Schieberknopf ---------- */
 #app .console input[type='range'] {
   -webkit-appearance: none;
@@ -541,7 +611,7 @@
     box-shadow: none;
   }
 
-  #app .console :is(.mode, #textPanel, .icon-preview, form > fieldset, .output) {
+  #app .console :is(.mode, #textPanel, .icon-preview, form > fieldset, .output, .snippet) {
     box-shadow: none;
     border-color: var(--eq-console-btn-border);
   }
@@ -578,6 +648,18 @@
 
   #app .console .mode {
     padding: 6px;
+  }
+
+  #app .console .snippet summary {
+    padding-inline: 12px;
+  }
+
+  #app .console .snippet pre {
+    margin-inline: 12px;
+  }
+
+  #app .console .snippet .copy-row {
+    padding-inline: 12px;
   }
 
   #app .console-actions > div,

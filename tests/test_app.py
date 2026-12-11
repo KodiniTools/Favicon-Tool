@@ -1123,3 +1123,15 @@ def test_landing_links_to_all_questions():
     de = client.get("/").text
     assert de.count('<details class="favicon-panel">') == 3
     assert '<a class="console-key" href="./faq?lang=de">Alle Fragen ansehen</a>' in de
+
+
+def test_snippet_and_status_are_console_modules():
+    # „HTML-Code für den <head>“ und die Statusmeldung standen lose in der Konsole: jetzt eigenes Modul/Anzeige-Feld
+    css = index_asset("css").replace(" ", "")
+    snippet = css.split("#app.console.snippet{", 1)[1].split("}", 1)[0]
+    assert "background:var(--eq-screen-bg)" in snippet and "border:1pxsolidvar(--eq-screen-border)" in snippet
+    # Pfeil statt Standard-Dreieck (der Minifier schreibt :after)
+    assert re.search(r"#app\.console\.snippetsummary::?after\{", css)
+    assert re.search(r"#app\.console\.snippet\[open\]summary::?after\{", css)
+    status = css.split("#app.console#status:not(:empty){", 1)[1].split("}", 1)[0]
+    assert "background:var(--eq-lcd-bg)" in status
