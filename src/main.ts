@@ -10,18 +10,45 @@ import './styles/base.css'
 import './styles/controls.css'
 import './styles/stage1.css'
 import './styles/stage2-header.css'
+// Konsolen-Look (Editor, FAQ, Werkzeugkopf) zuletzt, damit er die früheren Etappen überlagert
+import './styles/console.css'
 
 const theme = document.querySelector<HTMLSelectElement>('#favicon-theme')
 connectToolTheme(theme)
 
 const view = document.getElementById('favicon-view')
-const landing = view?.querySelector<HTMLElement>('.favicon-landing')
+// Serverseitige Seiten ohne Vue: Landingpage (/) und FAQ (/faq)
+const landing = view?.querySelector<HTMLElement>('.favicon-landing, .favicon-faq')
 if (view && !landing) {
   createApp(App).use(createPinia()).use(createAppI18n()).mount(view)
 }
 
-const overviewLink = document.querySelector<HTMLAnchorElement>('[data-favicon-link="overview"]')
-const editorLink = document.querySelector<HTMLAnchorElement>('[data-favicon-link="editor"]')
+/** Texte und Ziele des Werkzeugkopfs je Sprache (wie COPY["nav"] in landing.py). */
+const TOOL_LINKS: Record<
+  'de' | 'en',
+  Record<string, { href: string; label: string; aria?: string }>
+> = {
+  de: {
+    overview: { href: './?lang=de', label: 'Übersicht' },
+    editor: { href: './app?lang=de', label: 'Favicon-Editor' },
+    faq: { href: './faq?lang=de', label: 'FAQ' },
+    blog: {
+      href: 'https://kodinitools.com/blog/',
+      label: 'Blog',
+      aria: 'Blog (öffnet in neuem Tab)',
+    },
+  },
+  en: {
+    overview: { href: './?lang=en', label: 'Overview' },
+    editor: { href: './app?lang=en', label: 'Favicon editor' },
+    faq: { href: './faq?lang=en', label: 'FAQ' },
+    blog: {
+      href: 'https://kodinitools.com/en/blog/',
+      label: 'Blog',
+      aria: 'Blog (opens in a new tab)',
+    },
+  },
+}
 
 function updateLanguage() {
   const lang = document.documentElement.lang === 'en' ? 'en' : 'de'
@@ -39,11 +66,14 @@ function updateLanguage() {
       option.textContent = labels[index] ?? option.textContent
     }
   }
-  if (overviewLink && editorLink) {
-    overviewLink.href = `./?lang=${lang}`
-    overviewLink.textContent = lang === 'en' ? 'Overview' : 'Übersicht'
-    editorLink.href = `./app?lang=${lang}`
-    editorLink.textContent = lang === 'en' ? 'Favicon editor' : 'Favicon-Editor'
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-favicon-link]')) {
+    const entry = TOOL_LINKS[lang][link.dataset.faviconLink ?? '']
+    if (!entry) continue
+    link.href = entry.href
+    // Beim Blog-Link nur den Text ersetzen, das Symbol für „extern“ bleibt erhalten
+    const text = link.querySelector('span') ?? link
+    text.textContent = entry.label
+    if (entry.aria) link.setAttribute('aria-label', entry.aria)
   }
 }
 

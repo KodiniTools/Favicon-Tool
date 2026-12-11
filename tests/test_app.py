@@ -546,10 +546,17 @@ def test_sitemap_lists_both_languages_with_hreflang():
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     root = ET.fromstring(res.content)
     locs = [el.text for el in root.findall("s:url/s:loc", ns)]
-    assert locs == ["https://kodinitools.com/favicon-tool/", "https://kodinitools.com/favicon-tool/?lang=en"]
-    for url in root.findall("s:url", ns):
+    assert locs == [
+        "https://kodinitools.com/favicon-tool/",
+        "https://kodinitools.com/favicon-tool/?lang=en",
+        "https://kodinitools.com/favicon-tool/faq",
+        "https://kodinitools.com/favicon-tool/faq?lang=en",
+    ]
+    # Je Seite verweisen beide Sprachfassungen aufeinander
+    for index, url in enumerate(root.findall("s:url", ns)):
+        de, en = locs[index - index % 2], locs[index - index % 2 + 1]
         links = {link.get("hreflang"): link.get("href") for link in url.findall("x:link", ns)}
-        assert links == {"de": locs[0], "en": locs[1], "x-default": locs[0]}
+        assert links == {"de": de, "en": en, "x-default": de}
 
 
 def test_render_index_requires_placeholders():
@@ -985,7 +992,7 @@ def test_editor_controls_layout_stage3():
     # Grössere Upload-Fläche und gefüllter aktiver Modus
     assert "min-height:clamp(11rem,30vw,15rem)" in css
     assert re.search(
-        r"\.mode label\[data-v-[0-9a-f]+\]:has\(input:checked\)\{[^}]*background:var\(--favicon-gold\)",
+        r"\.mode label\[data-v-[0-9a-f]+\]:has\(input:checked\)\{[^}]*background:var\(--favicon-knob-face\)",
         index_asset("css"),
     )
     js = index_asset("js")
@@ -993,15 +1000,24 @@ def test_editor_controls_layout_stage3():
     assert "PNG, JPG, WebP, GIF, BMP or SVG, max. 10 MB" in js
 
 
-def test_buttons_and_active_language_dark_gold():
-    css = index_asset("css").replace(" ", "")
-    assert "--favicon-gold:#755020" in css and "--favicon-on-gold:#fff" in css
+def test_buttons_and_active_language_light_gold_knob():
+    # Alle Buttons und die aktive Sprache: heller Goldknopf (Konsolen-Look wie Bildkonverter). Hell: weisse
+    # Schrift mit geschlossener 8-Richtungs-Kontur (Weiss auf Hellgold allein < 4,5:1), dunkel: dunkle Schrift
+    css = index_asset("css").replace(" ", "").replace("\n", "")
+    assert "--favicon-knob-face:linear-gradient(180deg,#f7dca0" in css
+    assert "--favicon-on-knob:#2a1a04" in css and "--favicon-on-knob:#fff" in css
+    contour = css.split("--favicon-on-knob-contour:", 2)[2].split(";", 1)[0]
+    # 8 Richtungen, ohne Weichzeichnung (kein Blur-Radius)
+    assert contour.count("#4a2f0a") == 8 and "2px" not in contour
+    assert "--favicon-gold" not in css
     assert ":where(#app)button{" in css
     button = css.split(":where(#app)button{", 1)[1].split("}", 1)[0]
-    assert "background:var(--favicon-gold)" in button and "color:var(--favicon-on-gold)" in button
+    assert "background:var(--favicon-knob-face)" in button and "color:var(--favicon-on-knob)" in button
+    assert "text-shadow:var(--favicon-on-knob-contour)" in button
     lang = css.split(".global-nav-lang-btn.active*{", 1)[1].split("}", 1)[0]
-    assert "background-color:var(--favicon-gold)!important" in lang
-    assert "color:var(--favicon-on-gold)!important" in lang
+    assert "background-image:var(--favicon-knob-face)!important" in lang
+    assert "color:var(--favicon-on-knob)!important" in lang
+    assert "text-shadow:var(--favicon-on-knob-contour)!important" in lang
 
 
 def test_live_preview_three_groups_stage4():
@@ -1054,3 +1070,56 @@ def test_landing_faq_says_images_are_uploaded():
     for html in (de, en):
         assert "komplett im Browser" not in html
         assert "entirely in your browser" not in html.lower()
+
+
+def test_editor_console_look():
+    css = index_asset("css").replace(" ", "")
+    # Konsole, Metallplatte und Bildschirm-Module wie im Bildkonverter, Fokus blau statt Hellgold
+    for token in (
+        "--eq-console-bg:linear-gradient(180deg,#23262d,#16181d)",
+        "--eq-metal-plate:",
+        "--eq-lcd-bg:#fdfcfa",
+    ):
+        assert token in css
+    assert "#app.console{display:grid" in css
+    assert "--ds-focus-ring:0002pxvar(--ds-surface-0),0004pxvar(--eq-focus)" in css
+    assert "::-webkit-slider-thumb" in css and "var(--fill,0%)" in css
+    js = index_asset("js")
+    assert "console-plate" in js
+
+
+def test_tool_navigation_has_faq_and_blog():
+    for lang, blog in (("de", "https://kodinitools.com/blog/"), ("en", "https://kodinitools.com/en/blog/")):
+        html = client.get(f"/app?lang={lang}").text
+        assert f'<a data-favicon-link="faq" href="./faq?lang={lang}">FAQ</a>' in html
+        assert f'<a data-favicon-link="blog" href="{blog}" target="_blank" rel="noopener"' in html
+    assert 'aria-label="Blog (öffnet in neuem Tab)"' in client.get("/").text
+    assert 'aria-label="Blog (opens in a new tab)"' in client.get("/?lang=en").text
+
+
+def test_faq_page_console_seo_and_json_ld():
+    de = client.get("/faq")
+    en = client.get("/faq?lang=en")
+    assert de.status_code == en.status_code == 200
+    assert '<html lang="de">' in de.text and '<html lang="en">' in en.text
+    assert '<a data-favicon-link="faq" href="./faq?lang=de" aria-current="page">' in de.text
+    assert '<div class="favicon-faq favicon-wrap" lang="de"><div class="console">' in de.text
+    assert "<h1>Häufige Fragen</h1>" in de.text and "<h1>Frequently asked questions</h1>" in en.text
+    # Fragen ohne JavaScript bedienbar, alle Fragen der Seite auch im JSON-LD
+    assert de.text.count("<details><summary>") == 8
+    assert "Wird mein Bild hochgeladen?" in de.text and "auf unseren Server hochgeladen" in de.text
+    assert '<link rel="canonical" href="https://kodinitools.com/favicon-tool/faq">' in de.text
+    assert '<link rel="alternate" hreflang="en" href="https://kodinitools.com/favicon-tool/faq?lang=en">' in de.text
+    assert "<title>Favicon-Generator: häufige Fragen | KodiniTools</title>" in de.text
+    data = json.loads(de.text.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0])
+    assert data["@type"] == "FAQPage" and len(data["mainEntity"]) == 8
+    # Sie-Form, Weiterleitung mit Schrägstrich
+    body = de.text[de.text.index('<main id="app">') : de.text.index("</main>")]
+    assert not re.search(r"\b(dein|deine|du|Wähle|Gib)\b", body)
+    assert client.get("/faq/?lang=en", follow_redirects=False).headers["location"] == "../faq?lang=en"
+
+
+def test_landing_links_to_all_questions():
+    de = client.get("/").text
+    assert de.count('<details class="favicon-panel">') == 3
+    assert '<a class="console-key" href="./faq?lang=de">Alle Fragen ansehen</a>' in de

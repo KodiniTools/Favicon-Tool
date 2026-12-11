@@ -1,9 +1,29 @@
-/* Dunkelgold für alle Buttons und die aktive Sprache, in Hell und Dunkel gleich (weisse Schrift, Kontrast > 7:1).
-   Auf :root, weil auch die globale Navigation ausserhalb von #app sie nutzt. */
+/* Goldknöpfe im Konsolen-Look (Vorbild KodiniTools/Bildkonverter, kodini-console-stage5.css): alle Buttons
+   und die aktive Sprache sind helle Goldknöpfe. Im dunklen Theme dunkle Schrift (4,5–13,7:1). Im hellen Theme
+   weisse Schrift mit geschlossener dunkler Kontur (1 px in 8 Richtungen, ohne Weichzeichnung): Weiss auf
+   Hellgold allein erreicht nur 1,3–3,7:1, Weiss zur Kontur #4a2f0a 12,3:1 (Entscheidung Kodini 2026-12-11,
+   Variante B+). Auf :root, weil auch die globale Navigation ausserhalb von #app sie nutzt. */
 :root {
-  --favicon-gold: #755020;
-  --favicon-gold-hover: #5c3e17;
-  --favicon-on-gold: #ffffff;
+  --favicon-knob-face: linear-gradient(180deg, #f7dca0 0%, #d9a856 38%, #b07a2c 62%, #e2b56a 100%);
+  --favicon-knob-face-hover: linear-gradient(
+    180deg,
+    #fbe6b8 0%,
+    #e2b56a 38%,
+    #bd8838 62%,
+    #ebc17c 100%
+  );
+  --favicon-knob-border: #7a5218;
+  --favicon-knob-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --favicon-on-knob: #2a1a04;
+  --favicon-on-knob-contour: none;
+}
+
+:root[data-theme='light'] {
+  --favicon-knob-shadow: 0 2px 4px rgba(20, 33, 58, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --favicon-on-knob: #ffffff;
+  --favicon-on-knob-contour:
+    1px 0 0 #4a2f0a, -1px 0 0 #4a2f0a, 0 1px 0 #4a2f0a, 0 -1px 0 #4a2f0a, 1px 1px 0 #4a2f0a,
+    -1px -1px 0 #4a2f0a, 1px -1px 0 #4a2f0a, -1px 1px 0 #4a2f0a;
 }
 
 #app {
@@ -82,16 +102,22 @@
 }
 
 .favicon-launch {
-  display: inline-block;
-  padding: 0.65rem 1.15rem;
-  border-radius: var(--ds-radius-md);
-  background: var(--favicon-gold);
-  color: var(--favicon-on-gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1.4rem;
+  border: 1px solid var(--favicon-knob-border);
+  border-radius: 12px;
+  background: var(--favicon-knob-face);
+  box-shadow: var(--favicon-knob-shadow);
+  color: var(--favicon-on-knob);
+  text-shadow: var(--favicon-on-knob-contour);
   text-decoration: none;
 }
 
 .favicon-launch:hover {
-  background: var(--favicon-gold-hover);
+  background: var(--favicon-knob-face-hover);
 }
 
 .favicon-section {

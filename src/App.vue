@@ -34,9 +34,11 @@
 </script>
 
 <template>
-  <div class="card">
-    <h1>{{ t('title') }}</h1>
-    <p>{{ t('intro') }}</p>
+  <div class="card console">
+    <header class="console-plate">
+      <h1>{{ t('title') }}</h1>
+      <p>{{ t('intro') }}</p>
+    </header>
 
     <form id="uploadForm" @submit.prevent="createIcons">
       <ModeSwitch />

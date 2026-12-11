@@ -63,7 +63,15 @@
     </div>
     <div v-for="s in SLIDERS" :key="s.key" class="field slider">
       <label :for="s.key">{{ t(s.label) }}</label>
-      <input :id="s.key" v-model.number="store[s.key]" type="range" min="0" :max="s.max" step="1" />
+      <input
+        :id="s.key"
+        v-model.number="store[s.key]"
+        type="range"
+        min="0"
+        :max="s.max"
+        step="1"
+        :style="{ '--fill': `${(store[s.key] / s.max) * 100}%` }"
+      />
       <span class="spin">
         <input
           :id="s.key + 'Num'"
