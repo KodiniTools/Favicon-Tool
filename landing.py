@@ -88,7 +88,6 @@ EXTERNAL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><
 COPY = {
     "de": {
         "nav": ("Favicon Generator", "Übersicht", "Favicon-Editor", "FAQ", "Blog", "öffnet in neuem Tab"),
-        "theme": ("Design", "System", "Hell", "Dunkel"),
         "lead": "Ein Icon für Browser-Tabs, Lesezeichen und Startbildschirme.",
         "intro": "Erstellen Sie Ihr Favicon aus einem Bild, kurzem Text oder einem Emoji. Laden Sie eine einzelne "
         "Datei oder ein vollständiges Paket für Ihre Website herunter.",
@@ -118,7 +117,6 @@ COPY = {
     },
     "en": {
         "nav": ("Favicon Generator", "Overview", "Favicon editor", "FAQ", "Blog", "opens in a new tab"),
-        "theme": ("Theme", "System", "Light", "Dark"),
         "lead": "An icon for browser tabs, bookmarks and home screens.",
         "intro": "Create a favicon from an image, short text or an emoji. Download a single file or a "
         "complete package for your website.",
@@ -145,9 +143,8 @@ COPY = {
 
 
 def render_navigation(lang: str, current: str) -> str:
-    """Werkzeugkopf: Übersicht, Editor, FAQ, Blog (extern) und Designauswahl; current = overview|editor|faq."""
+    """Werkzeugkopf: Übersicht, Editor, FAQ und Blog (extern); current = overview|editor|faq."""
     name, overview, tool, faq, blog, new_tab = COPY[lang]["nav"]
-    design, system, light, dark = COPY[lang]["theme"]
 
     def link(key: str, href: str, label: str) -> str:
         mark = ' aria-current="page"' if key == current else ""
@@ -161,10 +158,7 @@ def render_navigation(lang: str, current: str) -> str:
         + link("faq", f"./faq?lang={lang}", faq)
         + f'<a data-favicon-link="blog" href="{BLOG_URLS[lang]}" target="_blank" rel="noopener" '
         f'aria-label="{escape(blog)} ({escape(new_tab)})"><span>{escape(blog)}</span>{EXTERNAL_ICON}</a>'
-        + '</nav><label class="favicon-theme" hidden><span data-favicon-theme-label>'
-        f'{escape(design)}</span><select id="favicon-theme">'
-        f'<option value="auto">{escape(system)}</option><option value="light">{escape(light)}</option>'
-        f'<option value="dark">{escape(dark)}</option></select></label></div></header>'
+        + "</nav></div></header>"
     )
 
 

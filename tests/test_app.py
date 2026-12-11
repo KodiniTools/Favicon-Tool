@@ -953,9 +953,6 @@ def test_landing_and_editor_navigation_and_hero():
     assert 'href="./app?lang=en"' in landing.text
     assert 'width="1600" height="900"' in landing.text
     assert '<header class="favicon-header">' in landing.text
-    assert '<label class="favicon-theme" hidden>' in landing.text
-    assert '<option value="light">Light</option>' in landing.text
-    assert '<option value="light">Hell</option>' in client.get("/").text
     image = client.get("/static/favicon-hero.webp")
     assert image.status_code == 200
     assert Image.open(io.BytesIO(image.content)).size == (1600, 900)
@@ -971,7 +968,6 @@ def test_landing_and_editor_navigation_and_hero():
     assert '<a data-favicon-link="editor" href="./app?lang=en" aria-current="page">' in editor.text
     assert 'id="favicon-view"' in editor.text
     assert '<header class="favicon-header">' in editor.text
-    assert '<select id="favicon-theme">' in editor.text
     assert 'class="favicon-landing' not in editor.text
     assert client.get("/app/?lang=en", follow_redirects=False).headers["location"] == "../app?lang=en"
 
@@ -1135,3 +1131,12 @@ def test_snippet_and_status_are_console_modules():
     assert re.search(r"#app\.console\.snippet\[open\]summary::?after\{", css)
     status = css.split("#app.console#status:not(:empty){", 1)[1].split("}", 1)[0]
     assert "background:var(--eq-lcd-bg)" in status
+
+
+def test_tool_header_has_no_own_theme_switch():
+    # Das Theme schaltet nur die globale Navigation (SSI-Partial); der Werkzeugkopf hat keine eigene Auswahl mehr
+    for path in ("/", "/app", "/faq", "/?lang=en"):
+        html = client.get(path).text
+        assert "favicon-theme" not in html and "<select" not in html
+    assert "favicon-theme-mode" not in (ROOT / "index.html").read_text(encoding="utf-8")
+    assert ".favicon-theme" not in index_asset("css")

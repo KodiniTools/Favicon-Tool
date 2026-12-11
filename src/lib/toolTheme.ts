@@ -1,69 +1,43 @@
 type Theme = 'light' | 'dark'
-type ThemeMode = Theme | 'auto'
 
-const MODE_KEY = 'favicon-theme-mode'
 const THEME_KEY = 'theme'
+// Frühere Designauswahl „System“ im Werkzeugkopf; der Schlüssel wird beim Start entfernt.
+const LEGACY_MODE_KEY = 'favicon-theme-mode'
 
-function readSetting(key: string): string | null {
+function readTheme(): Theme | null {
   try {
-    return localStorage.getItem(key)
+    const saved = localStorage.getItem(THEME_KEY)
+    return saved === 'light' || saved === 'dark' ? saved : null
   } catch {
     return null
   }
 }
 
-function saveSetting(key: string, value: string | null): void {
-  try {
-    if (value === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, value)
-  } catch {
-    // Die Auswahl bleibt für die aktuelle Seite wirksam.
-  }
-}
-
-export function connectToolTheme(select: HTMLSelectElement | null): void {
+/**
+ * Hält das Werkzeug mit dem Theme-Umschalter der globalen Navigation (SSI-Partial) synchron.
+ * Die Navigation setzt `data-theme` auf <html> und speichert die Wahl in localStorage (`theme`);
+ * hier folgt die Klasse `light-theme` auf <body>, und ein Wechsel in einem anderen Tab wird
+ * übernommen. Geschrieben wird der Speicher nur von der Navigation.
+ */
+export function connectToolTheme(): void {
   const root = document.documentElement
-  const system = window.matchMedia?.('(prefers-color-scheme: dark)')
   const currentTheme = (): Theme => (root.dataset.theme === 'dark' ? 'dark' : 'light')
-  let mode: ThemeMode = readSetting(MODE_KEY) === 'auto' ? 'auto' : currentTheme()
-  let applied: Theme = currentTheme()
-
-  /**
-   * Theme anwenden. `persist = false` bei Änderungen aus einem anderen Tab: dann nur übernehmen,
-   * nicht zurückschreiben (sonst überschreibt der Tab die Auswahl des anderen, z. B. „System“).
-   */
-  function apply(next: ThemeMode, persist = true): void {
-    mode = next
-    applied = mode === 'auto' ? (system?.matches ? 'dark' : 'light') : mode
-    root.dataset.theme = applied
-    document.body.classList.toggle('light-theme', applied === 'light')
-    if (select) select.value = mode
-    if (!persist) return
-    // Modus zuerst, damit andere Tabs beim Theme-Event schon den neuen Modus lesen.
-    saveSetting(MODE_KEY, mode === 'auto' ? 'auto' : null)
-    // Die globale Navigation nutzt den aufgelösten Hell-/Dunkelwert.
-    saveSetting(THEME_KEY, applied)
+  const syncBody = (): void => {
+    document.body.classList.toggle('light-theme', currentTheme() === 'light')
   }
 
-  apply(mode)
-  select?.closest('label')?.removeAttribute('hidden')
-  select?.addEventListener('change', () => {
-    if (select.value === 'auto' || select.value === 'light' || select.value === 'dark') {
-      apply(select.value)
-    }
-  })
-  system?.addEventListener('change', () => {
-    if (mode === 'auto') apply('auto')
-  })
+  try {
+    localStorage.removeItem(LEGACY_MODE_KEY)
+  } catch {
+    // Storage gesperrt
+  }
 
-  new MutationObserver(() => {
-    if (currentTheme() !== applied) apply(currentTheme())
-  }).observe(root, { attributeFilter: ['data-theme'] })
+  syncBody()
+  new MutationObserver(syncBody).observe(root, { attributeFilter: ['data-theme'] })
 
   window.addEventListener('storage', (event) => {
-    if (event.key !== THEME_KEY && event.key !== MODE_KEY) return
-    const saved = readSetting(THEME_KEY)
-    if (readSetting(MODE_KEY) === 'auto') apply('auto', false)
-    else if (saved === 'light' || saved === 'dark') apply(saved, false)
+    if (event.key !== THEME_KEY) return
+    const saved = readTheme()
+    if (saved && saved !== currentTheme()) root.dataset.theme = saved
   })
 }

@@ -21,8 +21,7 @@
   min-width: 0;
 }
 
-.favicon-nav a,
-.favicon-theme select {
+.favicon-nav a {
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 1px solid transparent;
@@ -48,21 +47,7 @@
   box-shadow: inset 0 -2px var(--favicon-heading);
 }
 
-.favicon-theme:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--ds-text-2);
-}
-
-.favicon-theme select {
-  border-color: var(--ds-border-strong);
-  background: var(--ds-surface-1);
-  cursor: pointer;
-}
-
-.favicon-nav a:focus-visible,
-.favicon-theme select:focus-visible {
+.favicon-nav a:focus-visible {
   outline: 2px solid var(--favicon-heading);
   outline-offset: 2px;
 }
