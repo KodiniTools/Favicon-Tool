@@ -112,7 +112,7 @@
   }
   .copy-row button {
     flex: 0 0 auto;
-    min-height: var(--ds-control-md);
+    min-height: 44px;
     padding: var(--ds-space-2) var(--ds-space-4);
     font-size: var(--ds-text-md);
   }

@@ -21,7 +21,7 @@
 </template>
 
 <style scoped>
-  /* Segment-Schalter: aktiver Modus als gefüllte Akzentfläche, inaktiver neutral */
+  /* Segment-Schalter: aktiver Modus als Hellgold-Fläche (Tokens --btn-gold-*), inaktiver neutral */
   .mode {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -37,7 +37,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--ds-space-2);
-    min-height: var(--ds-control-lg);
+    min-height: 44px;
     border: var(--ds-border-width) solid transparent;
     border-radius: var(--ds-radius-md);
     color: var(--ds-text-2);
@@ -53,14 +53,14 @@
     background: var(--ds-surface-2);
   }
   .mode label:has(input:checked) {
-    border-color: var(--favicon-knob-border);
-    background: var(--favicon-knob-face);
-    color: var(--favicon-on-knob);
-    text-shadow: var(--favicon-on-knob-contour);
-    box-shadow: var(--favicon-knob-shadow);
+    border-color: var(--btn-gold-border);
+    background: var(--btn-gold-bg);
+    color: var(--btn-gold-text);
+    text-shadow: var(--btn-gold-contour);
+    box-shadow: var(--btn-gold-shadow);
   }
   .mode input {
-    accent-color: var(--favicon-knob-border);
+    accent-color: var(--btn-gold-ink);
   }
   .mode label:focus-within {
     box-shadow: var(--ds-focus-ring);

@@ -12,6 +12,8 @@ import './styles/stage1.css'
 import './styles/stage2-header.css'
 // Konsolen-Look (Editor, FAQ, Werkzeugkopf) zuletzt, damit er die früheren Etappen überlagert
 import './styles/console.css'
+// Hellgold-Buttons (Farben, Zustände) nach dem Konsolen-Look, damit sie auch die Konsolen-Tasten färben
+import './styles/buttons.css'
 
 connectToolTheme()
 

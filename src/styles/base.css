@@ -152,7 +152,7 @@ body
   button.footer-link:hover:not([class*='cookie']):not([id*='cookie']) {
   color: var(--ds-accent) !important;
 }
-/* Aktive Sprache im Sprachumschalter der Navigation: heller Goldknopf wie die Buttons (Tokens in stage1.css).
+/* Aktive Sprache im Sprachumschalter der Navigation: Hellgold wie die Buttons (Tokens --btn-gold-* in stage1.css).
    Gleicher Präfix wie die Textfarben-Regeln oben, damit die Spezifität sicher darüber liegt. */
 body
   > :not(#app):not(script):not(.cookie-banner):not(.cookie-consent):not([class*='cookie']):not(
@@ -165,10 +165,10 @@ body
   )
   .global-nav-lang-btn.active
   * {
-  background-image: var(--favicon-knob-face) !important;
-  border-color: var(--favicon-knob-border) !important;
-  color: var(--favicon-on-knob) !important;
-  text-shadow: var(--favicon-on-knob-contour) !important;
+  background-image: var(--btn-gold-bg) !important;
+  border-color: var(--btn-gold-border) !important;
+  color: var(--btn-gold-text) !important;
+  text-shadow: var(--btn-gold-contour) !important;
 }
 body
   > :not(#app):not(script):not(.cookie-banner):not(.cookie-consent):not([class*='cookie']):not(

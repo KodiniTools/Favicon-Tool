@@ -21,10 +21,11 @@ function selectors(css: string): string[] {
 
 /** Alle <style>-Blöcke der Komponenten plus die globalen CSS-Dateien. */
 function allStyles(): Array<[string, string]> {
-  const css: Array<[string, string]> = ['styles/base.css', 'styles/controls.css'].map((f) => [
-    f,
-    read(f),
-  ])
+  const css: Array<[string, string]> = [
+    'styles/base.css',
+    'styles/controls.css',
+    'styles/buttons.css',
+  ].map((f) => [f, read(f)])
   for (const dir of ['', 'components']) {
     for (const file of readdirSync(join(SRC, dir)).filter((f) => f.endsWith('.vue'))) {
       const sfc = read(join(dir, file))

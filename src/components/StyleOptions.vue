@@ -126,8 +126,8 @@
     flex: none;
     display: inline-grid;
     place-items: center;
-    width: var(--ds-control-md);
-    min-height: var(--ds-control-md);
+    width: 44px;
+    min-height: 44px;
     padding: 0;
     font-size: var(--ds-text-md);
     line-height: 1;
