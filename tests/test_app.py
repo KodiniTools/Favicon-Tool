@@ -1019,10 +1019,8 @@ def test_buttons_and_active_language_light_gold():
     assert "@media(forced-colors:active)" in css
     # Touch-Ziele mindestens 44 px
     assert ":where(#app)button{flex:1;min-height:44px" in css
-    lang = css.split(".global-nav-lang-btn.active*{", 1)[1].split("}", 1)[0]
-    assert "background-image:var(--btn-gold-bg)!important" in lang
-    assert "color:var(--btn-gold-text)!important" in lang
-    assert "text-shadow:var(--btn-gold-contour)!important" in lang
+    # Sprachumschalter der globalen Navigation: nur zentral im Home-Partial
+    assert ".global-nav-lang-btn.active" not in css
 
 
 def test_live_preview_three_groups_stage4():

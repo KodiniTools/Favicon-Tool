@@ -152,33 +152,7 @@ body
   button.footer-link:hover:not([class*='cookie']):not([id*='cookie']) {
   color: var(--ds-accent) !important;
 }
-/* Aktive Sprache im Sprachumschalter der Navigation: Hellgold wie die Buttons (Tokens --btn-gold-* in stage1.css).
-   Gleicher Präfix wie die Textfarben-Regeln oben, damit die Spezifität sicher darüber liegt. */
-body
-  > :not(#app):not(script):not(.cookie-banner):not(.cookie-consent):not([class*='cookie']):not(
-    [id*='cookie']
-  )
-  .global-nav-lang-btn.active,
-body
-  > :not(#app):not(script):not(.cookie-banner):not(.cookie-consent):not([class*='cookie']):not(
-    [id*='cookie']
-  )
-  .global-nav-lang-btn.active
-  * {
-  background-image: var(--btn-gold-bg) !important;
-  border-color: var(--btn-gold-border) !important;
-  color: var(--btn-gold-text) !important;
-  text-shadow: var(--btn-gold-contour) !important;
-}
-body
-  > :not(#app):not(script):not(.cookie-banner):not(.cookie-consent):not([class*='cookie']):not(
-    [id*='cookie']
-  )
-  .global-nav-lang-btn.active
-  * {
-  background-color: transparent !important;
-  background-image: none !important;
-}
+/* Sprachumschalter (.global-nav-lang-*): nur zentral im Home-Partial gestylt (Hellgold). */
 /* Footer-Link als <button> (Cookie-Einstellungen) wie die übrigen Links setzen */
 body > :not(#app) button.footer-link {
   line-height: inherit;
