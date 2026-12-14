@@ -1,0 +1,84 @@
+/*
+ * Hellgold-Buttons: Fläche, Schrift, Kontur und Zustände aller gefüllten Buttons der Landingpage, des Editors
+ * und der FAQ (Tokens --btn-gold-* in stage1.css, Werte wie KodiniTools/Kodinitools-Home PR 568). Form und
+ * Grösse bleiben bei controls.css, stage1.css, console.css und den Komponenten.
+ * Eingebunden nach console.css, damit die Farben die Konsolen-Tasten (.console-key) überlagern.
+ * Ausnahmen mit eigenen Regeln: Schriftauswahl (.font-picker-btn, wie ein Auswahlfeld), Schieberegler.
+ */
+:where(#app) button,
+#app .favicon-launch,
+#app .console-key {
+  border: 1px solid var(--btn-gold-border);
+  background-color: var(--btn-gold-2);
+  background-image: var(--btn-gold-bg);
+  color: var(--btn-gold-text);
+  text-shadow: var(--btn-gold-contour);
+  box-shadow: var(--btn-gold-shadow);
+  transition:
+    background-color var(--ds-duration) var(--ds-ease),
+    border-color var(--ds-duration) var(--ds-ease),
+    box-shadow var(--ds-duration) var(--ds-ease);
+}
+
+:where(#app) button:hover:not(:disabled),
+#app .favicon-launch:hover,
+#app .console-key:hover {
+  border-color: var(--btn-gold-border);
+  background-color: var(--btn-gold-hover-2);
+  background-image: var(--btn-gold-bg-hover);
+}
+
+:where(#app) button:active:not(:disabled),
+#app .favicon-launch:active,
+#app .console-key:active {
+  background-color: var(--btn-gold-active-2);
+  background-image: var(--btn-gold-bg-active);
+  box-shadow: var(--btn-gold-shadow-active);
+}
+
+/* Fokus: 3-px-Ring mit 3 px Abstand (hell Blau, dunkel Hellgold), unabhängig von der Goldfläche.
+   Spezifität über „#app .console :focus-visible“ (console.css); die Schriftauswahl behält ihren Ring. */
+#app :is(button:not(.font-picker-btn), .favicon-launch, .console-key):focus-visible {
+  outline: 3px solid var(--btn-gold-focus);
+  outline-offset: 3px;
+  box-shadow: var(--btn-gold-shadow);
+}
+
+/* Symbole (Pfeil-Icon „Blog“) bekommen im hellen Theme dieselbe Kontur wie die Schrift */
+#app .favicon-launch svg,
+#app .console-key svg {
+  filter: var(--btn-gold-icon-contour);
+}
+
+/* Deaktiviert (während der Erzeugung): flach, gestrichelter Rahmen, ohne Kontur; keine Deckkraft-Absenkung,
+   damit die Beschriftung lesbar bleibt (hell 6,7:1, dunkel 6,7:1) */
+:where(#app) button:disabled {
+  border: 1px dashed var(--btn-gold-disabled-border);
+  background-color: var(--btn-gold-disabled-bg);
+  background-image: none;
+  color: var(--btn-gold-disabled-text);
+  text-shadow: none;
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* Windows-Kontrastmodus: Systemfarben, Kontur und Verläufe aus */
+@media (forced-colors: active) {
+  :where(#app) button,
+  #app .favicon-launch,
+  #app .console-key {
+    border: 1px solid ButtonText;
+    text-shadow: none;
+    forced-color-adjust: auto;
+  }
+
+  #app .favicon-launch svg,
+  #app .console-key svg {
+    filter: none;
+  }
+
+  :where(#app) button:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

@@ -104,30 +104,19 @@
   gap: var(--ds-space-1);
 }
 
-/* Buttons der App: helle Goldknöpfe (Tokens in stage1.css, Kontur nur im hellen Theme) */
+/* Buttons der App: Form und Grösse; Hellgold-Farben und Zustände in buttons.css. Mindestens 44 px hoch
+   (Touch-Ziel). */
 :where(#app) button {
   flex: 1;
-  min-height: var(--ds-control-lg);
-  background: var(--favicon-knob-face);
-  color: var(--favicon-on-knob);
-  text-shadow: var(--favicon-on-knob-contour);
-  border: var(--ds-border-width) solid var(--favicon-knob-border);
-  box-shadow: var(--favicon-knob-shadow);
+  min-height: 44px;
   padding: var(--ds-space-3);
   border-radius: 12px;
   font: inherit;
   font-size: var(--ds-text-lg);
   font-weight: var(--ds-weight-semibold);
   cursor: pointer;
-  transition:
-    background-color var(--ds-duration) var(--ds-ease),
-    border-color var(--ds-duration) var(--ds-ease);
-}
-:where(#app) button:hover {
-  background: var(--favicon-knob-face-hover);
 }
 :where(#app) button:disabled {
-  opacity: 0.6;
   cursor: wait;
 }
 

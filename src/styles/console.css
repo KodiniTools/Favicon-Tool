@@ -8,7 +8,7 @@
  * (schlägt nicht in die SSI-Partials durch, geprüft in src/__tests__/styles.spec.ts).
  *
  * Barrierefreiheit (WCAG 2.1 AA): Textpaare >= 4,5:1, Bedienelemente und Fokus >= 3:1.
- * Goldknöpfe: Tokens --favicon-knob-* in stage1.css (hell: weisse Schrift mit geschlossener Kontur).
+ * Hellgold-Buttons: Tokens --btn-gold-* in stage1.css, Farben und Zustände in buttons.css.
  */
 
 /* ---------- Konsolen-Variablen ---------- */
@@ -403,18 +403,18 @@
   width: 22px;
   height: 22px;
   margin-top: -8px;
-  border: 1px solid var(--favicon-knob-border);
+  border: 1px solid #7a5218;
   border-radius: 50%;
-  background: var(--favicon-knob-face);
+  background: var(--btn-gold-3);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
 }
 
 #app .console input[type='range']::-moz-range-thumb {
   width: 22px;
   height: 22px;
-  border: 1px solid var(--favicon-knob-border);
+  border: 1px solid #7a5218;
   border-radius: 50%;
-  background: var(--favicon-knob-face);
+  background: var(--btn-gold-3);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
 }
 
@@ -569,22 +569,8 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--eq-console-btn-border);
   border-radius: 10px;
-  background: var(--eq-console-btn);
-  color: var(--eq-console-text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   text-decoration: none;
-}
-
-#app .console-key:hover {
-  border-color: var(--eq-hover-border);
-  background: var(--eq-console-btn-hover);
-}
-
-#app :is(.console-key, .favicon-launch):focus-visible {
-  outline: 2px solid var(--eq-focus);
-  outline-offset: 3px;
 }
 
 #app .console-key svg,
@@ -596,11 +582,6 @@
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* Symbole auf hellem Goldknopf: Kontur wie die Schrift */
-:root[data-theme='light'] #app .favicon-launch svg {
-  filter: drop-shadow(0 0 1px #4a2f0a) drop-shadow(0 1px 0 #4a2f0a);
 }
 
 /* ---------- Mehr Kontrast gewünscht: flache Flächen, kräftige Rahmen ---------- */
@@ -617,14 +598,8 @@
 
 /* ---------- Erzwungene Farben (Windows-Kontrastmodus) ---------- */
 @media (forced-colors: active) {
-  #app :is(.console, .console-plate, .console-module, .console-faq details, .console-key) {
+  #app :is(.console, .console-plate, .console-module, .console-faq details) {
     border: 1px solid CanvasText;
-  }
-
-  #app button,
-  #app .favicon-launch {
-    border: 1px solid ButtonText;
-    text-shadow: none;
   }
 }
 

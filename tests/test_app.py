@@ -988,7 +988,7 @@ def test_editor_controls_layout_stage3():
     # Grössere Upload-Fläche und gefüllter aktiver Modus
     assert "min-height:clamp(11rem,30vw,15rem)" in css
     assert re.search(
-        r"\.mode label\[data-v-[0-9a-f]+\]:has\(input:checked\)\{[^}]*background:var\(--favicon-knob-face\)",
+        r"\.mode label\[data-v-[0-9a-f]+\]:has\(input:checked\)\{[^}]*background:var\(--btn-gold-bg\)",
         index_asset("css"),
     )
     js = index_asset("js")
@@ -996,24 +996,33 @@ def test_editor_controls_layout_stage3():
     assert "PNG, JPG, WebP, GIF, BMP or SVG, max. 10 MB" in js
 
 
-def test_buttons_and_active_language_light_gold_knob():
-    # Alle Buttons und die aktive Sprache: heller Goldknopf (Konsolen-Look wie Bildkonverter). Hell: weisse
-    # Schrift mit geschlossener 8-Richtungs-Kontur (Weiss auf Hellgold allein < 4,5:1), dunkel: dunkle Schrift
+def test_buttons_and_active_language_light_gold():
+    # Hellgold-Buttons (Vorgabe 14.12.2026, Werte wie Kodinitools-Home #568 / Alarmtool #119).
+    # Hell: weisse Schrift mit geschlossener 8-Richtungs-Kontur #2a1a04, Rahmen #7a5218; dunkel: Schrift #2a1a04
     css = index_asset("css").replace(" ", "").replace("\n", "")
-    assert "--favicon-knob-face:linear-gradient(180deg,#f7dca0" in css
-    assert "--favicon-on-knob:#2a1a04" in css and "--favicon-on-knob:#fff" in css
-    contour = css.split("--favicon-on-knob-contour:", 2)[2].split(";", 1)[0]
+    for stop in ("#f7e8c9", "#ecd6ae", "#dcba85", "#f1deba", "#e3c798", "#d3ab6f"):
+        assert stop in css
+    assert "--btn-gold-text:#fff" in css and "--btn-gold-text:#2a1a04" in css
+    assert "--btn-gold-ink:#2a1a04" in css and "--btn-gold-border:#7a5218" in css
+    contour = css.split("--btn-gold-contour:", 1)[1].split(";", 1)[0]
     # 8 Richtungen, ohne Weichzeichnung (kein Blur-Radius)
-    assert contour.count("#4a2f0a") == 8 and "2px" not in contour
-    assert "--favicon-gold" not in css
-    assert ":where(#app)button{" in css
-    button = css.split(":where(#app)button{", 1)[1].split("}", 1)[0]
-    assert "background:var(--favicon-knob-face)" in button and "color:var(--favicon-on-knob)" in button
-    assert "text-shadow:var(--favicon-on-knob-contour)" in button
+    assert contour.count("var(--btn-gold-ink)") == 8 and "2px" not in contour
+    assert "--btn-gold-contour:none" in css
+    assert "--btn-gold-focus:#0058a0" in css and "--btn-gold-focus:#f1deba" in css
+    assert "favicon-knob" not in css and "#4a2f0a" not in css
+    button = css.split(":where(#app)button,#app.favicon-launch,#app.console-key{", 1)[1].split("}", 1)[0]
+    assert "background-image:var(--btn-gold-bg)" in button and "color:var(--btn-gold-text)" in button
+    assert "text-shadow:var(--btn-gold-contour)" in button and "border:1pxsolidvar(--btn-gold-border)" in button
+    assert "outline:3pxsolidvar(--btn-gold-focus)" in css and "outline-offset:3px" in css
+    assert "background-image:var(--btn-gold-bg-hover)" in css and "background-image:var(--btn-gold-bg-active)" in css
+    assert "1pxdashedvar(--btn-gold-disabled-border)" in css
+    assert "@media(forced-colors:active)" in css
+    # Touch-Ziele mindestens 44 px
+    assert ":where(#app)button{flex:1;min-height:44px" in css
     lang = css.split(".global-nav-lang-btn.active*{", 1)[1].split("}", 1)[0]
-    assert "background-image:var(--favicon-knob-face)!important" in lang
-    assert "color:var(--favicon-on-knob)!important" in lang
-    assert "text-shadow:var(--favicon-on-knob-contour)!important" in lang
+    assert "background-image:var(--btn-gold-bg)!important" in lang
+    assert "color:var(--btn-gold-text)!important" in lang
+    assert "text-shadow:var(--btn-gold-contour)!important" in lang
 
 
 def test_live_preview_three_groups_stage4():

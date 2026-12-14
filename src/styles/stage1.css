@@ -1,29 +1,93 @@
-/* Goldknöpfe im Konsolen-Look (Vorbild KodiniTools/Bildkonverter, kodini-console-stage5.css): alle Buttons
-   und die aktive Sprache sind helle Goldknöpfe. Im dunklen Theme dunkle Schrift (4,5–13,7:1). Im hellen Theme
-   weisse Schrift mit geschlossener dunkler Kontur (1 px in 8 Richtungen, ohne Weichzeichnung): Weiss auf
-   Hellgold allein erreicht nur 1,3–3,7:1, Weiss zur Kontur #4a2f0a 12,3:1 (Entscheidung Kodini 2026-12-11,
-   Variante B+). Auf :root, weil auch die globale Navigation ausserhalb von #app sie nutzt. */
+/* Hellgold-Buttons (Vorgabe Kodini 2026-12-14, Werte wie KodiniTools/Kodinitools-Home #568 und Alarmtool #119):
+   alle gefüllten Buttons und die aktive Sprache. Dunkel: dunkle Schrift #2a1a04 (6,9–12,7:1). Hell: weisse
+   Schrift mit geschlossener 1-px-Kontur #2a1a04 in 8 Richtungen (Kontur gegen Gold 6,9–13,9:1, Weiss gegen
+   Kontur 16,8:1, WCAG 2.2 „contrast ratio“ Note 5), Rahmen #7a5218 hebt die Fläche ab (>= 6,3:1, WCAG 1.4.11).
+   Hell ist Standard (:root, wie toolTheme.ts ohne data-theme), Dunkel über data-theme='dark'. Die Verläufe stehen in beiden Blöcken, weil sie
+   var() enthalten. Auf :root, weil auch die globale Navigation ausserhalb von #app sie nutzt.
+   Regeln der Buttons: buttons.css. */
 :root {
-  --favicon-knob-face: linear-gradient(180deg, #f7dca0 0%, #d9a856 38%, #b07a2c 62%, #e2b56a 100%);
-  --favicon-knob-face-hover: linear-gradient(
+  --btn-gold-1: #f7e8c9;
+  --btn-gold-2: #ecd6ae;
+  --btn-gold-3: #dcba85;
+  --btn-gold-hover-1: #efdcb6;
+  --btn-gold-hover-2: #e0c290;
+  --btn-gold-hover-3: #d2a96b;
+  --btn-gold-active-1: #e0c290;
+  --btn-gold-active-2: #d2a96b;
+  --btn-gold-active-3: #cc9e5c;
+  --btn-gold-bg: linear-gradient(
     180deg,
-    #fbe6b8 0%,
-    #e2b56a 38%,
-    #bd8838 62%,
-    #ebc17c 100%
+    var(--btn-gold-1) 0%,
+    var(--btn-gold-2) 45%,
+    var(--btn-gold-3) 100%
   );
-  --favicon-knob-border: #7a5218;
-  --favicon-knob-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  --favicon-on-knob: #2a1a04;
-  --favicon-on-knob-contour: none;
+  --btn-gold-bg-hover: linear-gradient(
+    180deg,
+    var(--btn-gold-hover-1) 0%,
+    var(--btn-gold-hover-2) 45%,
+    var(--btn-gold-hover-3) 100%
+  );
+  --btn-gold-bg-active: linear-gradient(
+    180deg,
+    var(--btn-gold-active-1) 0%,
+    var(--btn-gold-active-2) 50%,
+    var(--btn-gold-active-3) 100%
+  );
+  --btn-gold-ink: #2a1a04;
+  --btn-gold-text: #ffffff;
+  --btn-gold-contour:
+    1px 0 0 var(--btn-gold-ink), -1px 0 0 var(--btn-gold-ink), 0 1px 0 var(--btn-gold-ink),
+    0 -1px 0 var(--btn-gold-ink), 1px 1px 0 var(--btn-gold-ink), -1px 1px 0 var(--btn-gold-ink),
+    1px -1px 0 var(--btn-gold-ink), -1px -1px 0 var(--btn-gold-ink);
+  --btn-gold-icon-contour: drop-shadow(1px 0 0 var(--btn-gold-ink))
+    drop-shadow(-1px 0 0 var(--btn-gold-ink)) drop-shadow(0 1px 0 var(--btn-gold-ink))
+    drop-shadow(0 -1px 0 var(--btn-gold-ink));
+  --btn-gold-border: #7a5218;
+  --btn-gold-focus: #0058a0;
+  --btn-gold-shadow: 0 2px 8px rgba(122, 82, 24, 0.22);
+  --btn-gold-shadow-active: inset 0 2px 4px rgba(42, 26, 4, 0.28);
+  --btn-gold-disabled-bg: #ece4d0;
+  --btn-gold-disabled-text: #5c4a2c;
+  --btn-gold-disabled-border: #8a7a5c;
 }
 
-:root[data-theme='light'] {
-  --favicon-knob-shadow: 0 2px 4px rgba(20, 33, 58, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  --favicon-on-knob: #ffffff;
-  --favicon-on-knob-contour:
-    1px 0 0 #4a2f0a, -1px 0 0 #4a2f0a, 0 1px 0 #4a2f0a, 0 -1px 0 #4a2f0a, 1px 1px 0 #4a2f0a,
-    -1px -1px 0 #4a2f0a, 1px -1px 0 #4a2f0a, -1px 1px 0 #4a2f0a;
+:root[data-theme='dark'] {
+  --btn-gold-1: #f1deba;
+  --btn-gold-2: #e3c798;
+  --btn-gold-3: #d3ab6f;
+  --btn-gold-hover-1: #e6cca0;
+  --btn-gold-hover-2: #d8b37a;
+  --btn-gold-hover-3: #cc9e5c;
+  --btn-gold-active-1: #d8b37a;
+  --btn-gold-active-2: #d0a464;
+  --btn-gold-active-3: #cc9e5c;
+  --btn-gold-bg: linear-gradient(
+    180deg,
+    var(--btn-gold-1) 0%,
+    var(--btn-gold-2) 45%,
+    var(--btn-gold-3) 100%
+  );
+  --btn-gold-bg-hover: linear-gradient(
+    180deg,
+    var(--btn-gold-hover-1) 0%,
+    var(--btn-gold-hover-2) 45%,
+    var(--btn-gold-hover-3) 100%
+  );
+  --btn-gold-bg-active: linear-gradient(
+    180deg,
+    var(--btn-gold-active-1) 0%,
+    var(--btn-gold-active-2) 50%,
+    var(--btn-gold-active-3) 100%
+  );
+  --btn-gold-text: #2a1a04;
+  --btn-gold-contour: none;
+  --btn-gold-icon-contour: none;
+  --btn-gold-border: #d3ab6f;
+  --btn-gold-focus: #f1deba;
+  --btn-gold-shadow: 0 6px 20px rgba(212, 162, 87, 0.22);
+  --btn-gold-disabled-bg: #3a3324;
+  --btn-gold-disabled-text: #cbbd9c;
+  --btn-gold-disabled-border: #6f6045;
 }
 
 #app {
@@ -58,7 +122,6 @@
   margin-inline: auto;
 }
 
-.favicon-launch:focus-visible,
 .favicon-landing summary:focus-visible {
   outline: 2px solid var(--favicon-heading);
   outline-offset: 3px;
@@ -107,17 +170,8 @@
   gap: 0.6rem;
   min-height: 48px;
   padding: 0 1.4rem;
-  border: 1px solid var(--favicon-knob-border);
   border-radius: 12px;
-  background: var(--favicon-knob-face);
-  box-shadow: var(--favicon-knob-shadow);
-  color: var(--favicon-on-knob);
-  text-shadow: var(--favicon-on-knob-contour);
   text-decoration: none;
-}
-
-.favicon-launch:hover {
-  background: var(--favicon-knob-face-hover);
 }
 
 .favicon-section {
