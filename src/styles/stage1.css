@@ -174,8 +174,33 @@
   text-decoration: none;
 }
 
+/* Eckdaten unter dem Hero-Knopf */
+#app .favicon-facts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ds-text-sm);
+}
+
+#app .favicon-facts strong {
+  font-weight: 400;
+  color: var(--favicon-heading);
+}
+
 .favicon-section {
   padding-block: 1rem 2rem;
+}
+
+/* Nur für Screenreader: Zielname im Linktext „Tool öffnen“ */
+.favicon-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .favicon-landing h2,
@@ -198,6 +223,21 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+}
+
+.favicon-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Karten mit Link: Der Knopf steht in jeder Karte unten */
+.favicon-grid .favicon-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+#app .favicon-grid .favicon-more {
+  margin-top: auto;
+  padding-top: 0.75rem;
 }
 
 .favicon-panel,

@@ -4,7 +4,7 @@ export default {
   pageTitle: "Favicon erstellen – favicon.ico & Favicon-Paket {'|'} KodiniTools",
   title: 'Favicon-Generator',
   intro:
-    'Laden Sie ein Bild hoch (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) oder geben Sie Text/Emoji ein. Sie erhalten ein Favicon als ICO, PNG, WebP, GIF, BMP oder SVG oder ein komplettes Favicon-Paket.',
+    'Lade ein Bild hoch (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) oder gib Text/Emoji ein. Du erhältst ein Favicon als ICO, PNG, WebP, GIF, BMP oder SVG oder ein komplettes Favicon-Paket.',
   modeLabel: 'Quelle',
   modeImage: 'Bild',
   modeText: 'Text / Emoji',
