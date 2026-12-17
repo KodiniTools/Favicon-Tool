@@ -75,8 +75,8 @@ SEO = {
         # Serverseitiger Inhalt in #app (für Crawler ohne JavaScript), Texte wie in src/locales/de.ts
         "h1": "Favicon-Generator",
         "intro": (
-            "Laden Sie ein Bild hoch (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) oder geben Sie Text/Emoji ein. "
-            "Sie erhalten ein Favicon als ICO, PNG, WebP, GIF, BMP oder SVG oder ein komplettes Favicon-Paket."
+            "Lade ein Bild hoch (PNG, JPG, WebP, GIF, BMP, SVG – max. 10 MB) oder gib Text/Emoji ein. "
+            "Du erhältst ein Favicon als ICO, PNG, WebP, GIF, BMP oder SVG oder ein komplettes Favicon-Paket."
         ),
         "features_heading": "Funktionen",
         "features": [

@@ -23,6 +23,7 @@ from favicon_core import (
     parse_sizes,
     parse_style,
 )
+from landing import FAQ_DE, LANDING_FAQ_COUNT
 from main import STATIC_DIR, app
 
 client = TestClient(app)
@@ -535,7 +536,7 @@ def test_index_server_rendered_content_per_language():
     body_en = en[en.index('<main id="app">') : en.index("</main>")]
     assert "<h1>Favicon-Generator</h1>" in body_de and "<h2>Funktionen</h2>" in body_de
     assert "<h1>Favicon Generator</h1>" in body_en and "<h2>Features</h2>" in body_en
-    assert "Laden Sie ein Bild hoch" in body_de and "Laden Sie ein Bild hoch" not in body_en
+    assert "Lade ein Bild hoch" in body_de and "Lade ein Bild hoch" not in body_en
     assert body_en.count("<li>") == 4
 
 
@@ -972,12 +973,50 @@ def test_landing_and_editor_navigation_and_hero():
     assert client.get("/app/?lang=en", follow_redirects=False).headers["location"] == "../app?lang=en"
 
 
-def test_landing_german_copy_uses_sie_form():
+def test_german_copy_uses_du_form():
+    # Vorgabe 2026-12-17: Du-Form von der ersten Überschrift bis zum letzten Knopf (Landing, FAQ, Editor)
+    for path in ("/", "/faq", "/app"):
+        de = client.get(path).text
+        body = de[de.index('<main id="app">') : de.index("</main>")]
+        assert not re.search(r"\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer)\b", body), path
+    landing = client.get("/").text
+    assert "Erstelle dein Favicon" in landing and "Dein Favicon in drei Schritten" in landing
+    assert 'href="./app?lang=de"' in landing
+    locale = (ROOT / "src" / "locales" / "de.ts").read_text(encoding="utf-8")
+    assert not re.search(r"\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer)\b", locale)
+
+
+def test_landing_facts_features_and_related_tools():
     de = client.get("/").text
-    body = de[de.index('<main id="app">') : de.index("</main>")]
-    assert "Erstellen Sie Ihr Favicon" in body
-    assert 'href="./app?lang=de"' in body
-    assert not re.search(r"\b(dein|deine|Erstelle|Wähle|Passe)\b", body)
+    en = client.get("/?lang=en").text
+    assert '<ul class="favicon-facts" aria-label="Eckdaten">' in de and "bis 10 MB pro Bild" in de
+    assert "Funktionen im Überblick" in de and "Features at a glance" in en
+    assert de.count('<article class="favicon-panel">') == 4 + 3 + 3  # Funktionen, Schritte, passende Tools
+    for url in ("kodini-color-extractor/", "bildkonverter/", "bilderseriebearbeiten/"):
+        assert f'href="https://kodinitools.com/{url}"' in de
+        assert f'href="https://kodinitools.com/{url}?lang=en"' in en
+    assert '<span class="favicon-sr">Bildkonverter: </span>Tool öffnen' in de
+
+
+def test_faq_package_answer_matches_the_package():
+    # Die FAQ nennt genau die Dateien und Größen, die build_package liefert
+    answer = dict(FAQ_DE)["Was enthält das Favicon-Paket?"]
+    assert favicon_core.PACKAGE_ICO_SIZES == (16, 32, 48) and "favicon.ico (16, 32 und 48 px)" in answer
+    package = favicon_core.build_package(Image.new("RGBA", (64, 64), (255, 0, 0, 255)), FitMode.PAD)
+    names = set(zipfile.ZipFile(io.BytesIO(package)).namelist())
+    assert {
+        "favicon-16x16.png",
+        "favicon-32x32.png",
+        "apple-touch-icon.png",
+        "android-chrome-192x192.png",
+        "android-chrome-512x512.png",
+        "android-chrome-maskable-192x192.png",
+        "android-chrome-maskable-512x512.png",
+        "site.webmanifest",
+        "favicon-snippet.html",
+    } <= names
+    for part in ("16 und 32 px", "180 px", "192 und 512 px", "maskable", "site.webmanifest", "favicon.svg"):
+        assert part in answer
 
 
 def test_editor_controls_layout_stage3():
@@ -1067,9 +1106,9 @@ def test_landing_faq_says_images_are_uploaded():
     de = client.get("/").text
     en = client.get("/?lang=en").text
     assert "Wird mein Bild hochgeladen?" in de
-    assert "auf unseren Server hochgeladen" in de
+    assert "per HTTPS auf unseren Server in Deutschland (DSGVO-konform) hochgeladen" in de
     assert "Is my image uploaded?" in en
-    assert "uploaded to our server" in en
+    assert "uploaded to our server in Germany (GDPR-compliant) over encrypted HTTPS" in en
     for html in (de, en):
         assert "komplett im Browser" not in html
         assert "entirely in your browser" not in html.lower()
@@ -1110,21 +1149,19 @@ def test_faq_page_console_seo_and_json_ld():
     assert "<h1>Häufige Fragen</h1>" in de.text and "<h1>Frequently asked questions</h1>" in en.text
     # Fragen ohne JavaScript bedienbar, alle Fragen der Seite auch im JSON-LD
     assert de.text.count("<details><summary>") == 8
-    assert "Wird mein Bild hochgeladen?" in de.text and "auf unseren Server hochgeladen" in de.text
+    assert "Wird mein Bild hochgeladen?" in de.text and "Server in Deutschland (DSGVO-konform)" in de.text
     assert '<link rel="canonical" href="https://kodinitools.com/favicon-tool/faq">' in de.text
     assert '<link rel="alternate" hreflang="en" href="https://kodinitools.com/favicon-tool/faq?lang=en">' in de.text
     assert "<title>Favicon-Generator: häufige Fragen | KodiniTools</title>" in de.text
     data = json.loads(de.text.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0])
     assert data["@type"] == "FAQPage" and len(data["mainEntity"]) == 8
-    # Sie-Form, Weiterleitung mit Schrägstrich
-    body = de.text[de.text.index('<main id="app">') : de.text.index("</main>")]
-    assert not re.search(r"\b(dein|deine|du|Wähle|Gib)\b", body)
+    # Weiterleitung mit Schrägstrich (Du-Form: test_german_copy_uses_du_form)
     assert client.get("/faq/?lang=en", follow_redirects=False).headers["location"] == "../faq?lang=en"
 
 
 def test_landing_links_to_all_questions():
     de = client.get("/").text
-    assert de.count('<details class="favicon-panel">') == 3
+    assert de.count('<details class="favicon-panel">') == LANDING_FAQ_COUNT == 4
     assert '<a class="console-key" href="./faq?lang=de">Alle Fragen ansehen</a>' in de
 
 
